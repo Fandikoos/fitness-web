@@ -32,41 +32,87 @@
         >
       </a>
 
-      <!-- Links -->
-      <ul class="menu menu-horizontal gap-1 p-0">
-        @for (option of navbarOptions; track option.route) {
-          <li>
-            <a
-              [routerLink]="option.route"
-              routerLinkActive="bg-primary/15 text-primary font-semibold"
-              [routerLinkActiveOptions]="{ exact: option.exact }"
-              class="rounded-lg text-base-content/70"
-            >
-              {{ option.label }}
-            </a>
-          </li>
-        }
-      </ul>
+      <!-- Links: solo con sesión (sin token, esas páginas darían 401) -->
+      @if (currentUser()) {
+        <ul class="menu menu-horizontal gap-1 p-0">
+          @for (option of navbarOptions; track option.route) {
+            <li>
+              <a
+                [routerLink]="option.route"
+                routerLinkActive="bg-primary/15 text-primary font-semibold"
+                [routerLinkActiveOptions]="{ exact: option.exact }"
+                class="rounded-lg text-base-content/70"
+              >
+                {{ option.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
     </div>
 
-    <div class="navbar-end">
-      <a (click)="startNewProgram()" class="btn btn-primary rounded-lg">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke-width="2"
-          stroke="currentColor"
-          class="size-4"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M12 4.5v15m7.5-7.5h-15"
-          />
-        </svg>
-        Nuevo programa
-      </a>
+    <div class="navbar-end gap-2">
+      <!-- "as user": guarda el valor del @if en una variable; dentro, TypeScript ya sabe que no es null -->
+      @if (currentUser(); as user) {
+        <a (click)="startNewProgram()" class="btn btn-primary rounded-lg">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            class="size-4"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4.5v15m7.5-7.5h-15"
+            />
+          </svg>
+          Nuevo programa
+        </a>
+
+        <!-- Menú del usuario. El dropdown de DaisyUI se abre al recibir el foco (tabindex="0")
+             y se cierra al perderlo: no hace falta ningún signal "abierto/cerrado" -->
+        <div class="dropdown dropdown-end">
+          <div tabindex="0" role="button" class="btn btn-ghost rounded-lg gap-2 px-2" aria-label="Menú de usuario">
+            <div class="avatar avatar-placeholder">
+              <div class="bg-neutral text-neutral-content w-8 rounded-full">
+                <span class="text-sm font-semibold">{{ initial() }}</span>
+              </div>
+            </div>
+            <span class="hidden sm:inline font-medium max-w-40 truncate">{{ user.displayName }}</span>
+          </div>
+          <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box border border-base-300 z-10 mt-2 w-56 p-2 shadow-lg">
+            <li class="menu-title">
+              <span class="truncate">{{ user.email }}</span>
+            </li>
+            <li>
+              <button type="button" (click)="logout()">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke="currentColor"
+                  class="size-4"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"
+                  />
+                </svg>
+                Cerrar sesión
+              </button>
+            </li>
+          </ul>
+        </div>
+      } @else {
+        <!-- Sin sesión: solo entrar o crear cuenta -->
+        <a routerLink="/login" class="btn btn-ghost rounded-lg">Entrar</a>
+        <a routerLink="/register" class="btn btn-primary rounded-lg">Registrarse</a>
+      }
     </div>
   </nav>
 </header>

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 import { CreateRoutineStateService } from '../../../core/services/create-routine-state.service';
 
 interface NavbarOption {
@@ -19,6 +20,14 @@ export class NavbarComponent {
 
   private router = inject(Router);
   private createRoutineState = inject(CreateRoutineStateService);
+  private authService = inject(AuthService);
+
+  // Usuario de la sesión (o null). Es la signal computed del servicio: al hacer login o logout
+  // cambia y el navbar se repinta solo, sin que este componente tenga que enterarse de nada
+  readonly currentUser = this.authService.currentUser;
+
+  // Inicial del nombre para el avatar ("josé" → "J")
+  readonly initial = computed(() => this.currentUser()?.displayName.charAt(0).toUpperCase() ?? '');
 
   readonly navbarOptions: NavbarOption[] = [
     { label: 'Hoy', route: '/', exact: true },
@@ -29,5 +38,10 @@ export class NavbarComponent {
   startNewProgram(): void {
     this.createRoutineState.reset();
     this.router.navigate(['/routines/create/step-1']);
+  }
+
+  logout(): void {
+    // El servicio borra el token (signal + localStorage) y navega a /login
+    this.authService.logout();
   }
 }

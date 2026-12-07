@@ -21,6 +21,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/workout-session/workout-session.routes'),
     },
     {
+        // /login y /register, sin prefijo. Este '' no lleva pathMatch: 'full', así que
+        // el router entra en las rutas hijas y prueba 'login' con el resto de la URL
+        path: '',
+        loadChildren: () => import('./features/auth/auth.routes'),
+    },
+    {
         // Cualquier URL desconocida vuelve al inicio
         path: '**',
         redirectTo: '',

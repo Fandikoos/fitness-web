@@ -6,4 +6,5 @@ export const environment = {
     routinesUrl: baseUrl + 'routines',
     programUrl: baseUrl + 'programs',
     workoutSessionsUrl: baseUrl + 'workout-sessions',
+    authUrl: baseUrl + 'auth',
 };

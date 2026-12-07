@@ -6,6 +6,7 @@ import { provideRouter, withComponentInputBinding, withViewTransitions } from '@
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { tempAuthInterceptor } from './core/interceptors/temp-auth.interceptor';
 
 // Carga los formatos de fecha/número en español para que el DatePipe muestre "jueves, 12 de noviembre"
 registerLocaleData(localeEs, 'es-ES');
@@ -22,7 +23,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withViewTransitions(), withComponentInputBinding()),
     // Aquí se registran los interceptores.
     provideHttpClient(
-      withInterceptors([errorInterceptor])
+      // tempAuthInterceptor: TEMPORAL para la demo (añade el token pegado a mano en localStorage)
+      withInterceptors([tempAuthInterceptor, errorInterceptor])
     ),
   ]
 };
