@@ -85,15 +85,25 @@ form = this.fb.nonNullable.group({
 });
 ```
 
-| Validador | Que hace |
-|---|---|
-| `Validators.required` | No puede estar vacio |
-| `Validators.minLength(n)` | Minimo n caracteres |
-| `Validators.maxLength(n)` | Maximo n caracteres |
-| `Validators.min(n)` | Valor numerico minimo |
-| `Validators.max(n)` | Valor numerico maximo |
-| `Validators.email` | Formato email valido |
-| `Validators.pattern(regex)` | Debe cumplir la expresion regular |
+| Validador | Que hace | Clave del error (en `errors`) | Valor del error |
+|---|---|---|---|
+| `Validators.required` | No puede estar vacio | `required` | `true` |
+| `Validators.minLength(n)` | Minimo n caracteres | `minlength` | `{ requiredLength, actualLength }` |
+| `Validators.maxLength(n)` | Maximo n caracteres | `maxlength` | `{ requiredLength, actualLength }` |
+| `Validators.min(n)` | Valor numerico minimo | `min` | `{ min, actual }` |
+| `Validators.max(n)` | Valor numerico maximo | `max` | `{ max, actual }` |
+| `Validators.email` | Formato email valido | `email` | `true` |
+| `Validators.pattern(regex)` | Debe cumplir la expresion regular | `pattern` | `{ requiredPattern, actualValue }` |
+
+Cada validador, si falla, deja SIEMPRE la misma clave en el objeto `errors` del control (está en la API de `Validators` en angular.dev). Esa clave es lo que luego se pregunta en la plantilla: `errors['required']`, `hasError('minlength')`...
+
+> ⚠️ **Trampa:** el validador es `minLength` (camelCase) pero la clave del error es `minlength` (todo minúsculas). Lo mismo con `maxLength` → `maxlength`. `errors['minLength']` no da error de compilación: simplemente nunca es cierto y el mensaje no sale.
+
+Algunos errores traen datos, no solo `true`. Sirven para mensajes más precisos:
+
+```html
+Llevas {{ form.controls.password.errors?.['minlength']?.actualLength }} de 8 caracteres
+```
 
 ### Validador custom
 
@@ -115,6 +125,45 @@ Un validador custom es una funcion que recibe un `AbstractControl` y devuelve:
 - `null` si es valido
 - Un objeto `{ claveError: true }` si es invalido
 
+**La clave la eliges tú.** Aquí es `whitespace` porque es lo que pone el `return`, no porque la función se llame `noWhitespace`. En la plantilla se preguntaría `hasError('whitespace')`.
+
+> Analogía con Java (Bean Validation): `@NotBlank` o `@Email` traen su clave de mensaje predefinida; en una anotación propia la defines tú. Aquí igual: `Validators.*` traen claves fijas y en un validador custom pones la que quieras.
+
+### Validador de grupo (comparar dos campos)
+
+Un validador de control solo ve SU campo. Para reglas que dependen de dos campos ("repetir contraseña", "fecha fin posterior a fecha inicio") el validador va en el **FormGroup**: recibe el grupo entero y saca de él los campos que necesite.
+
+Caso real del proyecto, `shared/validators/passwords-match.validator.ts` (lo usa la página de registro):
+
+```ts
+export const passwordsMatchValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+  const password = group.get('password')?.value;
+  const confirmPassword = group.get('confirmPassword')?.value;
+
+  if (!confirmPassword) {
+    return null; // aún no ha escrito la repetición: de eso ya avisa "required"
+  }
+  return password === confirmPassword ? null : { passwordsMismatch: true };
+};
+```
+
+Se registra en el **segundo argumento** de `group()`, que son las opciones del grupo:
+
+```ts
+form = this.fb.nonNullable.group(
+  {
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    confirmPassword: ['', Validators.required],
+  },
+  { validators: passwordsMatchValidator },
+);
+```
+
+Por qué en el grupo y no en `confirmPassword`:
+- Angular ejecuta el validador del grupo **cada vez que cambia cualquier campo del grupo**. Si el usuario repite la contraseña y después cambia la primera, el error aparece igual. Un validador puesto solo en `confirmPassword` no se enteraría (ese campo no ha cambiado).
+- **Consecuencia importante:** el error queda en el GRUPO (`form.errors` → `{ passwordsMismatch: true }`), NO en `confirmPassword`. Ese control sigue siendo `valid` (ver "Errores del grupo" más abajo).
+- `form.invalid` sí tiene en cuenta los errores del grupo, así que el `if (this.form.invalid)` del submit sigue funcionando.
+
 ---
 
 ## Mostrar errores en el template
@@ -128,13 +177,48 @@ Un validador custom es una funcion que recibe un `AbstractControl` y devuelve:
 @if (form.controls.name.touched && form.controls.name.errors) {
   <p class="text-error text-sm">
     @if (form.controls.name.errors['required']) {
-      Name is required
+      El nombre es obligatorio
     } @else if (form.controls.name.errors['minlength']) {
-      Minimum 3 characters
+      Mínimo 3 caracteres
     }
   </p>
 }
 ```
+
+### `errors['x']` vs `hasError('x')`
+
+Las dos preguntan "¿hay un error con la clave `x`?":
+
+| | `errors['x']` | `hasError('x')` |
+|---|---|---|
+| Si `errors` es `null` (control válido) | Falla: hay que comprobar antes que exista (por eso el `@if (... && ...errors)` de fuera) | Devuelve `false`, sin más |
+| Devuelve | El **valor** del error (`true`, `{ requiredLength, actualLength }`...) | Solo `true`/`false` |
+| Cuándo usarlo | Cuando necesitas los datos del error (p. ej. `actualLength`) | Para todo lo demás: es lo más seguro |
+
+`hasError` también admite la ruta de un hijo: `form.hasError('required', 'confirmPassword')` equivale a `form.controls.confirmPassword.hasError('required')`.
+
+### Errores del grupo: dónde preguntar
+
+Como el error de un validador de grupo vive en el **grupo**, la plantilla tiene que preguntar en dos sitios distintos (página de registro):
+
+```html
+<input type="password" formControlName="confirmPassword"
+  [class.input-error]="form.controls.confirmPassword.touched &&
+    (form.controls.confirmPassword.invalid || form.hasError('passwordsMismatch'))"
+/>
+
+@if (form.controls.confirmPassword.touched) {
+  @if (form.controls.confirmPassword.hasError('required')) {   <!-- error del CONTROL -->
+    <p class="fieldset-label text-error">Repite la contraseña</p>
+  } @else if (form.hasError('passwordsMismatch')) {            <!-- error del GRUPO -->
+    <p class="fieldset-label text-error">Las contraseñas no coinciden</p>
+  }
+}
+```
+
+Errores típicos:
+- Poner como `@if` de fuera `confirmPassword.errors` (como en el email): cuando las contraseñas no coinciden ese control NO tiene errores (`errors` es `null`), así que nunca se entraría y el mensaje no saldría.
+- Usar solo `confirmPassword.invalid` para el borde rojo: el campo no se pondría rojo cuando las contraseñas no coinciden.
 
 ### Estados de un control
 
@@ -495,7 +579,7 @@ exit(): void {
 1. Importar `ReactiveFormsModule` en el componente
 2. Crear el form con `FormBuilder` + `Validators`
 3. Vincular con `[formGroup]` y `formControlName`
-4. Mostrar errores con `@if (control.touched && control.errors)`
+4. Mostrar errores con `@if (control.touched && control.errors)` o `control.hasError('clave')`; los errores de un validador de grupo se preguntan al grupo (`form.hasError('clave')`)
 5. En submit: verificar `form.invalid`, si no es valido `markAllAsTouched()`, si es valido enviar datos
 
 ---

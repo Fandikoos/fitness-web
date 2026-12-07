@@ -20,8 +20,9 @@ Fitness-web is a gym workout routine management app built with Angular 22 as a l
 src/app/
 ├── core/
 │   ├── interceptors/   # Functional HTTP interceptors (errorInterceptor → toast)
-│   └── services/       # Root singletons: Routine/Exercise/Program/Toast services, CreateRoutineStateService
+│   └── services/       # Root singletons: Auth/Routine/Exercise/Program/Toast services, CreateRoutineStateService
 ├── features/           # One folder per feature; pages are lazy-loaded with loadComponent
+│   ├── auth/           # login (/login?returnUrl=X), register (/register, auto-login on success); auth.routes.ts is loaded with path ''
 │   ├── dashboard/      # Home: today card, week stats/strip, last session, coming up (week-summary.ts = pure calcs)
 │   ├── exercise/       # list-exercises (modal picker), select-exercises
 │   ├── program/        # list-programs
@@ -33,12 +34,13 @@ src/app/
 │   ├── components/     # confirm-dialog, navbar, pagination, toast-response
 │   ├── interfaces/     # DTOs mirroring the backend (ErrorResponse, PageResponse…)
 │   ├── pipes/          # dayLabel, muscleGroupLabel (enum → Spanish label), volume (kg → "9,6 t")
+│   ├── validators/     # Reusable form validators (passwordsMatch: group-level validator)
 │   └── utils/          # { label, value } lists for backend enums; dates.ts (LocalDate ↔ Date without TZ shifts, ISO week)
 ├── app.config.ts       # Providers: zoneless CD, LOCALE_ID es-ES, router, HttpClient + interceptors
 └── app.routes.ts       # Root routes — one URL prefix per feature (loadChildren)
 ```
 
-**Routing pattern:** Root routes in `app.routes.ts` map a URL prefix to a feature with `loadChildren`; each feature has its own `<feature>.routes.ts` that `export default`s a `Routes` array, and each page uses `loadComponent`. `''` → dashboard (single page, `loadComponent` directly); `programs` → `program.routes.ts`; `routines` → `routine.routes.ts` (wizard at `/routines/create/step-1|2`); `workout-sessions` → `workout-session.routes.ts`. New features add their own prefix in `app.routes.ts`. `withComponentInputBinding()` is enabled, so route/query params arrive as `input()`s (use `transform: numberAttribute` for ids).
+**Routing pattern:** Root routes in `app.routes.ts` map a URL prefix to a feature with `loadChildren`; each feature has its own `<feature>.routes.ts` that `export default`s a `Routes` array, and each page uses `loadComponent`. `''` → dashboard (single page, `loadComponent` directly); `''` (no `pathMatch`, `loadChildren`) → `auth.routes.ts` for the prefix-less `/login` and `/register`; `programs` → `program.routes.ts`; `routines` → `routine.routes.ts` (wizard at `/routines/create/step-1|2`); `workout-sessions` → `workout-session.routes.ts`. New features add their own prefix in `app.routes.ts`. `withComponentInputBinding()` is enabled, so route/query params arrive as `input()`s (use `transform: numberAttribute` for ids).
 
 **State management:** Use Angular signals for component and service state — no NgRx or external state library. Services in `core/services/` are root singletons declared with **`@Service()`** (Angular 22, equivalent to `@Injectable({ providedIn: 'root' })`). `@Service()` requires `inject()` — no constructor injection.
 

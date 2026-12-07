@@ -1,0 +1,64 @@
+<!-- Pantalla completa sin navbar: tarjeta centrada en vertical y horizontal -->
+<div class="min-h-screen flex items-center justify-center px-4 py-8">
+  <div class="card bg-base-200 shadow-xl w-full max-w-sm">
+    <div class="card-body">
+      <h1 class="card-title text-2xl">Entrar</h1>
+      <p class="text-base-content/60 text-sm">Accede para ver tus programas y entrenamientos</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4 mt-4">
+
+        <!-- Email -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Email</legend>
+          <!-- autocomplete ayuda al gestor de contraseñas del navegador a rellenar el formulario -->
+          <input
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="tu@email.com"
+            class="input input-bordered w-full"
+            [class.input-error]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.errors) {
+            <p class="fieldset-label text-error">
+              @if (form.controls.email.errors['required']) {
+                El email es obligatorio
+              } @else if (form.controls.email.errors['email']) {
+                El email no tiene un formato válido
+              }
+            </p>
+          }
+        </fieldset>
+
+        <!-- Contraseña -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Contraseña</legend>
+          <input
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            class="input input-bordered w-full"
+            [class.input-error]="form.controls.password.touched && form.controls.password.invalid"
+          />
+          @if (form.controls.password.touched && form.controls.password.errors?.['required']) {
+            <p class="fieldset-label text-error">La contraseña es obligatoria</p>
+          }
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary mt-2" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="loading loading-spinner loading-sm"></span>
+            Entrando...
+          } @else {
+            Entrar
+          }
+        </button>
+      </form>
+
+      <p class="text-sm text-center mt-4">
+        ¿No tienes cuenta?
+        <a routerLink="/register" class="link link-primary">Regístrate</a>
+      </p>
+    </div>
+  </div>
+</div>
