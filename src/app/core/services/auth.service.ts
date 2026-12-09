@@ -74,10 +74,15 @@ export class AuthService {
     );
   }
 
-  /** Cierra la sesión: borra el token y lleva al login. No llama al backend (un JWT no se puede "invalidar"). */
-  logout(): void {
+  /**
+   * Cierra la sesión: borra el token y lleva al login. No llama al backend (un JWT no se puede "invalidar").
+   * @param returnUrl página a la que volver tras el siguiente login (la usa el errorInterceptor
+   *                  cuando la sesión caduca). Sin ella, el login llevará a la página de inicio.
+   */
+  logout(returnUrl?: string): void {
     this.clearToken();
-    this.router.navigate(['/login']);
+    // queryParams con undefined no añade nada a la URL: queda "/login" a secas
+    this.router.navigate(['/login'], { queryParams: { returnUrl } });
   }
 
   // ---- Persistencia (signal + localStorage siempre a la vez) ----

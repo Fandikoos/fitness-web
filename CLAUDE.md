@@ -19,7 +19,8 @@ Fitness-web is a gym workout routine management app built with Angular 22 as a l
 ```
 src/app/
 ├── core/
-│   ├── interceptors/   # Functional HTTP interceptors (errorInterceptor → toast)
+│   ├── guards/         # Functional route guards used as canMatch: authGuard (→ /login?returnUrl), guestGuard (→ /)
+│   ├── interceptors/   # authInterceptor (Bearer token, only to environment.apiUrl), errorInterceptor (toast; 401 → logout + /login?returnUrl, except /auth)
 │   └── services/       # Root singletons: Auth/Routine/Exercise/Program/Toast services, CreateRoutineStateService
 ├── features/           # One folder per feature; pages are lazy-loaded with loadComponent
 │   ├── auth/           # login (/login?returnUrl=X), register (/register, auto-login on success); auth.routes.ts is loaded with path ''
@@ -29,7 +30,7 @@ src/app/
 │   ├── workout-session/ # history-workout-sessions (/workout-sessions, weekly history + delete), workout-session-detail (/workout-sessions/:id), log-session (/workout-sessions/new?routineId=X)
 │   └── routine/
 │       ├── routine.routes.ts   # Child routes of /routines (default array export)
-│       └── create/             # 2-step routine creation wizard (step-1, step-2)
+│       └── create/             # 2-step routine creation wizard (step-1, step-2; step2Guard sends back to step-1 without programId)
 ├── shared/
 │   ├── components/     # confirm-dialog, navbar, pagination, toast-response
 │   ├── interfaces/     # DTOs mirroring the backend (ErrorResponse, PageResponse…)

@@ -16,7 +16,7 @@ export class LoginComponent {
   private authService = inject(AuthService);
 
   // Query param ?returnUrl=/programs → llega como input() gracias a withComponentInputBinding().
-  // La tarjeta siguiente (guards) mandará aquí al usuario con la página a la que intentaba ir
+  // Lo rellenan el authGuard (página protegida sin sesión) y el errorInterceptor (sesión caducada)
   returnUrl = input<string>();
 
   // true mientras la petición está en curso: desactiva el botón para no enviar dos veces
