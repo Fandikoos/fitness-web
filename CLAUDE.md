@@ -101,6 +101,10 @@ The owner likes the current look; design work (including the `frontend-design` s
 - Target: ES2022, module resolution: bundler
 - `tsconfig.app.json` suppresses the `nullishCoalescingNotNullable` and `optionalChainNotNullable` extended diagnostics (added by the v22 migration for the `?.` semantics change; can be re-enabled)
 
+## Claude skills
+
+Project skills live only in `.claude/skills/` (there is no `.agents/` folder or `skills-lock.json`). `angular-auth` is our own and written in Spanish: follow it whenever adding routes, pages or services that call the API, or touching authentication, and keep it in sync when `AuthService`, the interceptors or the guards change. `angular-signals` and `frontend-design` are third-party copies: don't edit them; put project-specific rules here or in an own skill. The README section "Skills de Claude" lists their sources.
+
 ## Learning notes
 
 `notes/` holds Spanish learning notes (signals, rxResource, interceptors, forms, modals…), updated to Angular 22. `notes/angular-22-novedades.md` summarises what changed from Angular 19 to 22 and lists optional pending tasks. When an Angular concept used in the code changes, keep the matching note in sync.

@@ -56,8 +56,9 @@ npm start          # = ng serve → http://localhost:4200 (se recarga sola)
 ```
 src/app/
 ├── core/
-│   ├── interceptors/    # errorInterceptor → muestra los errores HTTP como toast
-│   └── services/        # Servicios singleton (programas, rutinas, ejercicios, sesiones, toasts…)
+│   ├── guards/          # authGuard (solo con sesión) y guestGuard (solo sin sesión)
+│   ├── interceptors/    # authInterceptor (token) y errorInterceptor (401 → login; resto → toast)
+│   └── services/        # Servicios singleton (auth, programas, rutinas, ejercicios, sesiones, toasts…)
 ├── features/            # Una carpeta por funcionalidad; las páginas se cargan con lazy loading
 │   ├── dashboard/       # Inicio: tarjeta de hoy, resumen semanal, última sesión, próximos días
 │   ├── exercise/        # Selector y listado de ejercicios
@@ -91,6 +92,19 @@ Las convenciones del proyecto están en [CLAUDE.md](CLAUDE.md). Las principales:
 - **Change detection**: `ChangeDetectionStrategy.OnPush` en todos los componentes, y sin Zone.js.
 - **Textos**: la interfaz y los comentarios del código en español; los identificadores, en inglés.
 - **Enums del backend** (`MONDAY`, `CHEST`…): no se traducen; se muestran con un par `{ label, value }`.
+
+## Skills de Claude
+
+Las skills de Claude Code del proyecto están en [.claude/skills/](.claude/skills/), que es la única carpeta donde las busca Claude Code. Se cargan solas cuando la tarea encaja con su `description`.
+
+| Skill | Origen | Para qué |
+| ----- | ------ | -------- |
+| [`angular-auth`](.claude/skills/angular-auth/SKILL.md) | Propia (en español) | Reglas de autenticación del front: rutas bajo `authGuard`, token por interceptor, 401/403 en el `errorInterceptor`, qué no hacer con el JWT y los roles |
+| [`angular-signals`](.claude/skills/angular-signals/SKILL.md) | [`analogjs/angular-skills`](https://github.com/analogjs/angular-skills) | `signal`, `computed`, `linkedSignal`, `effect` |
+| [`frontend-design`](.claude/skills/frontend-design/SKILL.md) | [`anthropics/skills`](https://github.com/anthropics/skills) | Criterios de diseño visual (limitados por la dirección visual de [CLAUDE.md](CLAUDE.md)) |
+
+- **Las propias** se editan directamente aquí. Si cambia cómo funciona la autenticación (interceptores, guards, `AuthService`), se actualiza también `angular-auth`.
+- **Las de terceros** están copiadas tal cual, sin gestor de skills (no hay `skills-lock.json`). Para actualizarlas, se copia de nuevo la carpeta de la skill desde su repo de GitHub y se revisa el diff antes de hacer commit. No se editan a mano: si hace falta otra regla, va en `CLAUDE.md` o en una skill propia.
 
 ## Flujo de trabajo
 
