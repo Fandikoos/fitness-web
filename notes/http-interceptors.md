@@ -204,6 +204,21 @@ Puntos clave:
 - **`?.`** (optional chaining): si algo es `null`/`undefined` devuelve `undefined` en vez de petar (evita el NPE).
 - **`??`** (nullish coalescing): "si lo de la izquierda es null/undefined, usa lo de la derecha".
 
+### 401 y 403: no son lo mismo
+
+| Codigo | Significa | Que hace el `errorInterceptor` |
+|---|---|---|
+| **401** | "Tu sesion ya no vale" (token caducado o invalido) | `authService.logout(router.url)` → `/login?returnUrl=...`, **sin toast** |
+| **401 en `/auth/...`** | "Email o contraseña incorrectos" | Toast con el mensaje, **sin redirigir** (se distingue por `req.url`) |
+| **403** | "Estas dentro, pero no puedes hacer esto" | Toast con `body.message`, como cualquier otro error |
+
+Detalles:
+
+- **Varias peticiones con 401 a la vez** (el dashboard carga varias cosas): solo la primera hace logout
+  (`if (authService.token())`). Si no, la segunda leeria `router.url` ya en `/login` y guardaria un `returnUrl` erroneo.
+- El error **se relanza igualmente**: el componente no debe creer que la peticion fue bien.
+- `inject(Router)` y `inject(AuthService)` van al principio del interceptor, no dentro del `catchError`.
+
 ### En los componentes
 
 El interceptor ya muestra el error, asi que el componente **solo gestiona el exito**:
@@ -285,16 +300,20 @@ Regla rapida: **si te ves copiando el mismo `catchError`, `tap` o header en vari
 
 ## Recetas rapidas
 
-### Interceptor de autenticacion
+### Interceptor de autenticacion (el nuestro: `core/interceptors/auth.interceptor.ts`)
 
 ```ts
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = inject(AuthService).token();
-  if (!token) return next(req);
+  // Solo a NUESTRA API: si algun dia llamamos a otra, no le mandamos el token
+  if (!token || !req.url.startsWith(environment.apiUrl)) return next(req);
 
   return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
 };
 ```
+
+- Lee el token de la signal de `AuthService` (no de `localStorage`): una sola fuente de verdad.
+- Se registra **antes** que el de errores: `withInterceptors([authInterceptor, errorInterceptor])`.
 
 ### Loading global
 

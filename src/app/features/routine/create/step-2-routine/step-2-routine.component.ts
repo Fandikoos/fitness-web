@@ -29,13 +29,9 @@ export class Step2RoutineComponent implements OnInit {
   readonly dayOfWeeks = DAYS_OF_WEEK;
 
   ngOnInit(): void {
-    const id = this.programId();
-    if (id === null) {
-      this.router.navigate(['/routines/create/step-1']);
-      return;
-    }
-
-    this.loadPossibleRoutinesById(id);
+    // El step2Guard ya garantiza que hay programa elegido (si no, este componente ni se crea).
+    // El "!" le dice a TypeScript "confía, aquí no es null", porque él no conoce el guard
+    this.loadPossibleRoutinesById(this.programId()!);
   }
 
   onBack(): void {
