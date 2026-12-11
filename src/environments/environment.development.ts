@@ -1,4 +1,6 @@
-const baseUrl = 'http://localhost:8080/api/workout-service/';
+// Relativa también en desarrollo: `ng serve` reenvía /api/* a http://localhost:8080 (proxy.conf.json),
+// igual que hará el proxy en producción. Ver notes/docker-produccion.md.
+const baseUrl = '/api/workout-service/';
 export const environment = {
     production: false,
     apiUrl: baseUrl,

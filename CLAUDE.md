@@ -11,6 +11,7 @@ Fitness-web is a gym workout routine management app built with Angular 22 as a l
 - **Dev server:** `ng serve` (http://localhost:4200, auto-reloads)
 - **Build:** `ng build` (production by default, output in `dist/fitness-web/`)
 - **Tests:** `ng test` (Vitest + jsdom; `ng test --watch=false` for a single run)
+- **Production image:** `docker build -t fitness-web:prod .` (multi-stage: Node 26 → `nginx-unprivileged`, listens on 8080; `nginx.conf` holds the SPA fallback and cache rules; see `notes/docker-produccion.md`)
 - **Generate component:** `ng g c features/<feature>/<component-name> --flat` (standalone by default; `angular.json` schematics keep the `.component.ts` suffix)
 - **Generate service:** `ng g s core/services/<service-name>` (Angular 22 generates `@Service()` by default, which matches the existing services)
 
@@ -47,7 +48,7 @@ src/app/
 
 **Data loading:** Use `rxResource({ params, stream })` (from `@angular/core/rxjs-interop`) for GET requests shown in templates; use a manual `.subscribe()` for POST/PUT/DELETE actions. Always check `hasValue()` (or handle the `error()` branch first) before reading `.value()` — it throws when the resource is in the error state. See `notes/rxresource-pattern.md`.
 
-**HTTP:** `provideHttpClient(withInterceptors([errorInterceptor]))` in `app.config.ts`. Fetch is the default backend in Angular 22, so don't add `withFetch()` (deprecated). `provideHttpClient()` is still required to register interceptors. Errors are shown by `errorInterceptor` as toasts, so components only handle success.
+**HTTP:** `provideHttpClient(withInterceptors([errorInterceptor]))` in `app.config.ts`. Fetch is the default backend in Angular 22, so don't add `withFetch()` (deprecated). `provideHttpClient()` is still required to register interceptors. Errors are shown by `errorInterceptor` as toasts, so components only handle success. The API URL is relative (`/api/workout-service/`) in both environments: `ng serve` forwards `/api` to `localhost:8080` via `proxy.conf.json`, and in production a reverse proxy serves front and API on the same origin (no CORS). Never hardcode an absolute API URL.
 
 **Change detection:** The app is **zoneless** (`provideZonelessChangeDetection()`; `zone.js` is not installed and there are no polyfills). Angular only re-renders when a signal read by a template changes or a template event fires, so:
 - All state shown in templates must be signals (`signal`, `computed`, `input`, `model`, `rxResource`…), never plain mutable fields.
