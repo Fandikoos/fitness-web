@@ -18,6 +18,7 @@ en qué orden y por qué. Se irá completando a medida que avance la tarea.
 8. [La URL del API: relativa y con proxy](#8-la-url-del-api-relativa-y-con-proxy)
 9. [Todo junto: MySQL + API + front + Caddy](#9-todo-junto-mysql--api--front--caddy)
 10. [Lo que falta](#10-lo-que-falta)
+11. [Chuleta de comandos](#11-chuleta-de-comandos)
 
 ---
 
@@ -620,6 +621,77 @@ stack completo en local antes de subirlo: en `ng serve` esto no pasa nunca.
 - [x] Imagen del front (Dockerfile + `nginx.conf` + `.dockerignore`).
 - [x] URL relativa del API y proxy de desarrollo.
 - [x] Stack completo en local con Caddy.
-- [ ] Recorrido completo **en el navegador** (`http://localhost`): DevTools → *Network*, las
-      peticiones van a `/api/workout-service/...` y no hay errores de CORS.
+- [x] Recorrido completo **en el navegador** (`http://localhost`): registro → programa → dashboard.
 - [ ] Desplegar en el servidor (siguiente tarjeta: *"Desplegar a mano con Docker Compose y Caddy"*).
+
+---
+
+## 11. Chuleta de comandos
+
+Todos los comandos de `docker compose` se lanzan **desde `fitness-api/workout-service/`**, que es
+donde están los dos compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo); con
+`-f compose.prod.yaml`, el stack de producción.
+
+### Desarrollo (lo del día a día)
+
+| Qué | Comando | Dónde |
+|---|---|---|
+| Arrancar solo MySQL (Spring desde IntelliJ) | `docker compose up -d` | `workout-service/` |
+| Arrancar MySQL + API en contenedor | `docker compose --profile app up -d` | `workout-service/` |
+| Arrancar el front | `ng serve` → `http://localhost:4200` | `fitness-web/` |
+| Ver estado | `docker compose ps` | `workout-service/` |
+| Ver logs del API | `docker compose --profile app logs -f springboot` | `workout-service/` |
+| Pausar (los datos se quedan) | `docker compose --profile app stop` | `workout-service/` |
+| Reanudar lo pausado | `docker compose --profile app start` | `workout-service/` |
+| Parar y borrar contenedores (**los datos de dev se pierden**) | `docker compose --profile app down` | `workout-service/` |
+
+> Más detalle en `fitness-api/docs/setup-local.md`.
+
+### Stack de producción en local
+
+| Qué | Comando |
+|---|---|
+| Construir y arrancar todo (espera a que esté sano) | `docker compose -f compose.prod.yaml up -d --build --wait` |
+| Ver estado | `docker compose -f compose.prod.yaml ps` |
+| Logs de un servicio (`api`, `web`, `caddy`, `mysql`) | `docker compose -f compose.prod.yaml logs -f api` |
+| Reconstruir solo el front tras cambiarlo | `docker compose -f compose.prod.yaml up -d --build web` |
+| Reconstruir solo el API tras cambiarlo | `docker compose -f compose.prod.yaml up -d --build api` |
+| Entrar en la BD | `docker compose -f compose.prod.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db` |
+| Probar con HTTPS (`https://localhost`) | `SITE_ADDRESS=localhost docker compose -f compose.prod.yaml up -d caddy` |
+| Volver a HTTP | `docker compose -f compose.prod.yaml up -d caddy` |
+| Parar y borrar contenedores (**los datos se quedan** en el volumen) | `docker compose -f compose.prod.yaml down` |
+| ⚠️ Borrar también la BD (empezar de cero) | `docker compose -f compose.prod.yaml down -v` |
+
+> `SITE_ADDRESS=localhost docker compose …` es sintaxis de Git Bash. En PowerShell:
+> `$env:SITE_ADDRESS="localhost"; docker compose -f compose.prod.yaml up -d caddy`
+> (y `Remove-Item Env:SITE_ADDRESS` para quitarla).
+
+### Solo la imagen del front (desde `fitness-web/`)
+
+| Qué | Comando |
+|---|---|
+| Construirla | `docker build -t fitness-web:prod .` |
+| Arrancarla suelta en el 4300 | `docker run --rm -d --name fitness-web-test -p 4300:8080 fitness-web:prod` |
+| Pararla (con `--rm` se borra sola) | `docker stop fitness-web-test` |
+
+### Mirar y limpiar (desde cualquier carpeta)
+
+| Qué | Comando |
+|---|---|
+| Todos los contenedores, también los parados | `docker ps -a` |
+| Cuánto ocupa Docker (imágenes, volúmenes, caché) | `docker system df` |
+| Borrar un contenedor concreto | `docker rm -f <nombre>` |
+| Borrar imágenes que ya no usa nadie (las viejas tras reconstruir) | `docker image prune` |
+| Borrar la caché de builds | `docker builder prune` |
+| Listar volúmenes (aquí viven los datos de MySQL) | `docker volume ls` |
+
+> ⚠️ Evita `docker system prune -a --volumes`: borra **todo** lo que no esté en marcha, incluidos
+> los volúmenes, es decir, la BD de producción local.
+
+### `stop`, `down` y `down -v`: qué se pierde
+
+| Comando | Contenedores | Datos en desarrollo (`compose.yaml`, sin volumen) | Datos en prod local (volumen) |
+|---|---|---|---|
+| `stop` | Se paran, no se borran | Se quedan | Se quedan |
+| `down` | Se borran | **Se pierden** | Se quedan |
+| `down -v` | Se borran | **Se pierden** | **Se pierden** |
