@@ -1,0 +1,30 @@
+# Ficheros que Docker NO envía al hacer `docker build` (el "contexto de build").
+# Por qué: build más rápido y ningún secreto puede acabar en la imagen, aunque el Dockerfile
+# haga `COPY . .`. Ver notes/docker-produccion.md.
+
+# Secretos: nunca dentro de una imagen
+.env
+*.env
+
+# Dependencias y resultados de compilar en tu PC: la imagen instala y compila los suyos
+# (y los node_modules de Windows no sirven en Linux)
+node_modules
+dist
+.angular
+coverage
+
+# Metadatos de git, IDE, CI y Claude: no pintan nada en la imagen
+.git
+.gitignore
+.github
+.vscode
+.idea
+.claude
+
+# Docker no necesita copiarse a sí mismo
+Dockerfile
+.dockerignore
+
+# Documentación y notas
+notes
+*.md

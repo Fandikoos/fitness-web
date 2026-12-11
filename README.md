@@ -31,7 +31,7 @@ Toda la interfaz está en español (es-ES).
 ## Requisitos
 
 - Node.js ≥ 22.22 o ≥ 24.13 (el proyecto se desarrolla con Node 26)
-- El backend `workout-service` arrancado en `http://localhost:8080`. La URL base está en [src/environments/environment.ts](src/environments/environment.ts).
+- El backend `workout-service` arrancado en `http://localhost:8080`. El front llama a la URL relativa `/api/workout-service/` y `ng serve` la reenvía al backend con [proxy.conf.json](proxy.conf.json).
 
 ## Puesta en marcha
 
