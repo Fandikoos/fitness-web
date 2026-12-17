@@ -17,8 +17,9 @@ en qué orden y por qué. Se irá completando a medida que avance la tarea.
 7. [Cómo probarlo en tu PC](#7-cómo-probarlo-en-tu-pc)
 8. [La URL del API: relativa y con proxy](#8-la-url-del-api-relativa-y-con-proxy)
 9. [Todo junto: MySQL + API + front + Caddy](#9-todo-junto-mysql--api--front--caddy)
-10. [Lo que falta](#10-lo-que-falta)
-11. [Chuleta de comandos](#11-chuleta-de-comandos)
+10. [Publicar la imagen en GHCR](#10-publicar-la-imagen-en-ghcr)
+11. [Lo que falta](#11-lo-que-falta)
+12. [Chuleta de comandos](#12-chuleta-de-comandos)
 
 ---
 
@@ -560,7 +561,7 @@ real será lo mismo corriendo en el servidor, con tu dominio. Y es **otra base d
 Para mirarla, como MySQL no publica puerto, se entra en el contenedor (desde `fitness-api/workout-service`):
 
 ```bash
-docker compose -f compose.prod.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db
+docker compose -f compose.prod.yaml -f compose.build.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db
 # contraseña: WORKOUT_DB_PASSWORD del .env
 ```
 
@@ -577,7 +578,7 @@ Navegador
    └── todo lo demás ───▶  web  (nuestra imagen Nginx, 8080)
 ```
 
-- El servicio `web` se construye con **nuestro Dockerfile**: Compose usa `../../fitness-web`
+- En el PC, el servicio `web` se construye con **nuestro Dockerfile**: `compose.build.yaml` le dice a Compose que use `../../fitness-web`
   como carpeta de build. Por eso los dos repos tienen que estar clonados uno al lado del otro.
 - Ni `web` ni `api` publican puertos: solo se llega a ellos a través de Caddy.
 - Como todo sale por `http://localhost`, la URL relativa `/api/workout-service/` del front
@@ -587,12 +588,20 @@ Navegador
 
 ```bash
 cd ../fitness-api/workout-service
-docker compose -f compose.prod.yaml up -d --build --wait
+docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build --wait
 # → http://localhost
-docker compose -f compose.prod.yaml down      # pararlo (los datos de MySQL se quedan)
+docker compose -f compose.prod.yaml -f compose.build.yaml down      # pararlo (los datos de MySQL se quedan)
 ```
 
 > Si cambias algo del front, el mismo `up -d --build` reconstruye su imagen.
+
+> **¿Por qué dos ficheros?** `compose.prod.yaml` es el del servidor, y allí las imágenes ya no
+> se construyen: se descargan de GHCR (sección 10). Esas imágenes son para ARM (el servidor) y tu
+> PC es x86, así que en el PC no sirven. `compose.build.yaml` añade lo que falta para construirlas
+> en tu PC (`build:`). Con dos `-f`, Compose junta los dos ficheros, y el segundo manda.
+>
+> Para no escribirlo siempre, en PowerShell: `$env:COMPOSE_FILE="compose.prod.yaml;compose.build.yaml"`,
+> y desde ahí `docker compose up -d --build` a secas en esa terminal.
 
 ### Un bug que salió al probar con HTTPS
 
@@ -616,21 +625,83 @@ stack completo en local antes de subirlo: en `ng serve` esto no pasa nunca.
 
 ---
 
-## 10. Lo que falta
+## 10. Publicar la imagen en GHCR
+
+### El problema
+
+En el primer despliegue, el servidor **construía** las imágenes (`docker compose build`). Eso es
+lento, gasta la CPU que también sirve la app, y no dice qué versión exacta está desplegada.
+
+### La idea: un almacén de imágenes
+
+Un **registro de imágenes** es un almacén de imágenes Docker: alguien las sube y otros las
+descargan. **GHCR** (GitHub Container Registry, `ghcr.io`) es el de GitHub, gratis para imágenes
+públicas. El reparto de trabajo queda así:
+
+```
+merge a main ─▶ GitHub Actions: tests ─▶ construye la imagen ─▶ la sube a ghcr.io
+                                                                       │
+servidor: docker compose pull  ◀────────────────────────────────────────┘ (solo descarga)
+```
+
+**Construir** es cosa de la CI; el servidor solo **despliega**.
+
+### Nombre y tags
+
+```
+ghcr.io/fandikoos/fitness-web:sha-1a2b3c4
+└─┬───┘ └──┬────┘ └───┬─────┘ └───┬─────┘
+registro  usuario   imagen     tag (etiqueta)
+```
+
+- El nombre va **en minúsculas**: los registros no admiten mayúsculas (el usuario es `Fandikoos`).
+- Cada imagen sale con **dos tags**:
+  - `sha-1a2b3c4`: los 7 primeros caracteres del commit. Dice **exactamente** qué código hay
+    dentro. Es el que se despliega, y para volver atrás basta con desplegar el anterior.
+  - `latest`: siempre la última de `main`. Es cómodo, pero no dice qué versión es.
+
+### Cómo está montado (`.github/workflows/ci.yml`)
+
+El workflow de CI tiene un segundo job, `publish`:
+
+| Pieza | Qué hace y por qué |
+|---|---|
+| `needs: build-and-test` | Solo se ejecuta si el build y los tests pasan. |
+| `if: github.event_name == 'push' && …main` | Solo tras un merge a `main`, nunca en un PR (el código de un PR aún no está revisado). |
+| `runs-on: ubuntu-24.04-arm` | Máquina ARM de GitHub, gratis en repos públicos. Construye para ARM (el servidor) directamente; desde una máquina x86 habría que emular ARM, que es varias veces más lento. |
+| `permissions: packages: write` | El `GITHUB_TOKEN` (un token que GitHub crea para cada ejecución y que caduca al terminar) puede subir imágenes. **No hay que crear ningún secreto.** |
+| `docker/login-action` | Inicia sesión en `ghcr.io` con ese token. |
+| `docker/metadata-action` | Calcula los tags (`sha-…` y `latest`) y añade etiquetas con el repo y el commit de origen. |
+| `docker/build-push-action` | Construye con nuestro `Dockerfile` y sube la imagen. La caché `type=gha` reutiliza capas: si `package-lock.json` no cambia, `npm ci` no se repite. |
+| `concurrency: publish` | Si se mergean dos PRs seguidos, se publican uno detrás de otro, así `latest` nunca apunta a una versión anterior. |
+
+### Cómo comprobarlo
+
+- Tras un merge, en la pestaña **Actions**: `build-and-test` y después `publish`, los dos en verde.
+- En GitHub → tu perfil → **Packages** aparece `fitness-web` con sus tags. La primera vez hay que
+  hacerlo **público** (*Package settings → Change visibility*) para que el servidor lo descargue
+  sin iniciar sesión.
+- `docker manifest inspect ghcr.io/fandikoos/fitness-web:latest` muestra `"architecture": "arm64"`.
+
+---
+
+## 11. Lo que falta
 
 - [x] Imagen del front (Dockerfile + `nginx.conf` + `.dockerignore`).
 - [x] URL relativa del API y proxy de desarrollo.
 - [x] Stack completo en local con Caddy.
 - [x] Recorrido completo **en el navegador** (`http://localhost`): registro → programa → dashboard.
-- [ ] Desplegar en el servidor (siguiente tarjeta: *"Desplegar a mano con Docker Compose y Caddy"*).
+- [x] Desplegar en el servidor (`fitness-api/docs/runbook-servidor.md` § 11).
+- [x] Publicar la imagen en GHCR (sección 10).
+- [ ] Desplegar automáticamente al hacer merge en `main` (siguiente tarjeta).
 
 ---
 
-## 11. Chuleta de comandos
+## 12. Chuleta de comandos
 
 Todos los comandos de `docker compose` se lanzan **desde `fitness-api/workout-service/`**, que es
-donde están los dos compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo); con
-`-f compose.prod.yaml`, el stack de producción.
+donde están los compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo); con
+`-f compose.prod.yaml -f compose.build.yaml`, el stack de producción construido en tu PC.
 
 ### Desarrollo (lo del día a día)
 
@@ -651,19 +722,19 @@ donde están los dos compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo);
 
 | Qué | Comando |
 |---|---|
-| Construir y arrancar todo (espera a que esté sano) | `docker compose -f compose.prod.yaml up -d --build --wait` |
-| Ver estado | `docker compose -f compose.prod.yaml ps` |
-| Logs de un servicio (`api`, `web`, `caddy`, `mysql`) | `docker compose -f compose.prod.yaml logs -f api` |
-| Reconstruir solo el front tras cambiarlo | `docker compose -f compose.prod.yaml up -d --build web` |
-| Reconstruir solo el API tras cambiarlo | `docker compose -f compose.prod.yaml up -d --build api` |
-| Entrar en la BD | `docker compose -f compose.prod.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db` |
-| Probar con HTTPS (`https://localhost`) | `SITE_ADDRESS=localhost docker compose -f compose.prod.yaml up -d caddy` |
-| Volver a HTTP | `docker compose -f compose.prod.yaml up -d caddy` |
-| Parar y borrar contenedores (**los datos se quedan** en el volumen) | `docker compose -f compose.prod.yaml down` |
-| ⚠️ Borrar también la BD (empezar de cero) | `docker compose -f compose.prod.yaml down -v` |
+| Construir y arrancar todo (espera a que esté sano) | `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build --wait` |
+| Ver estado | `docker compose -f compose.prod.yaml -f compose.build.yaml ps` |
+| Logs de un servicio (`api`, `web`, `caddy`, `mysql`) | `docker compose -f compose.prod.yaml -f compose.build.yaml logs -f api` |
+| Reconstruir solo el front tras cambiarlo | `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build web` |
+| Reconstruir solo el API tras cambiarlo | `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build api` |
+| Entrar en la BD | `docker compose -f compose.prod.yaml -f compose.build.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db` |
+| Probar con HTTPS (`https://localhost`) | `SITE_ADDRESS=localhost docker compose -f compose.prod.yaml -f compose.build.yaml up -d caddy` |
+| Volver a HTTP | `docker compose -f compose.prod.yaml -f compose.build.yaml up -d caddy` |
+| Parar y borrar contenedores (**los datos se quedan** en el volumen) | `docker compose -f compose.prod.yaml -f compose.build.yaml down` |
+| ⚠️ Borrar también la BD (empezar de cero) | `docker compose -f compose.prod.yaml -f compose.build.yaml down -v` |
 
 > `SITE_ADDRESS=localhost docker compose …` es sintaxis de Git Bash. En PowerShell:
-> `$env:SITE_ADDRESS="localhost"; docker compose -f compose.prod.yaml up -d caddy`
+> `$env:SITE_ADDRESS="localhost"; docker compose -f compose.prod.yaml -f compose.build.yaml up -d caddy`
 > (y `Remove-Item Env:SITE_ADDRESS` para quitarla).
 
 ### Solo la imagen del front (desde `fitness-web/`)

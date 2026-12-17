@@ -12,6 +12,7 @@ Fitness-web is a gym workout routine management app built with Angular 22 as a l
 - **Build:** `ng build` (production by default, output in `dist/fitness-web/`)
 - **Tests:** `ng test` (Vitest + jsdom; `ng test --watch=false` for a single run)
 - **Production image:** `docker build -t fitness-web:prod .` (multi-stage: Node 26 → `nginx-unprivileged`, listens on 8080; `nginx.conf` holds the SPA fallback and cache rules; see `notes/docker-produccion.md`)
+- **Published image:** on every merge to `main`, the `publish` job in `.github/workflows/ci.yml` builds the image for `linux/arm64` (native ARM runner) and pushes it to `ghcr.io/fandikoos/fitness-web` with tags `sha-<7 chars>` and `latest`; the server pulls it instead of building (see `notes/docker-produccion.md` § 10)
 - **Generate component:** `ng g c features/<feature>/<component-name> --flat` (standalone by default; `angular.json` schematics keep the `.component.ts` suffix)
 - **Generate service:** `ng g s core/services/<service-name>` (Angular 22 generates `@Service()` by default, which matches the existing services)
 
