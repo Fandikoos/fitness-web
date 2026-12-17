@@ -693,7 +693,7 @@ El workflow de CI tiene un segundo job, `publish`:
 - [x] Recorrido completo **en el navegador** (`http://localhost`): registro → programa → dashboard.
 - [x] Desplegar en el servidor (`fitness-api/docs/runbook-servidor.md` § 11).
 - [x] Publicar la imagen en GHCR (sección 10).
-- [ ] Desplegar automáticamente al hacer merge en `main` (siguiente tarjeta).
+- [x] Desplegar automáticamente al hacer merge en `main`: job `deploy` + `.github/workflows/deploy.yml` (explicado en `fitness-api/docs/runbook-servidor.md` § 13).
 
 ---
 
