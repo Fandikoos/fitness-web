@@ -3,20 +3,21 @@
     <!-- Cabecera: título + selector de semana -->
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-4xl font-bold">Historial</h1>
+        <h1 class="text-3xl font-bold sm:text-4xl">Historial</h1>
         <p class="mt-1 text-sm text-base-content/60">
           Tus sesiones registradas, semana a semana.
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <!-- Móvil: el selector ocupa todo el ancho (w-full + flex-1) y el botón "Esta semana" se pone a su lado o encima -->
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         @if (!isCurrentWeek()) {
           <button type="button" class="btn btn-outline" (click)="goToCurrentWeek()">
             Esta semana
           </button>
         }
 
-        <div class="flex items-center rounded-box border border-base-300 bg-base-200">
+        <div class="flex flex-1 items-center justify-between rounded-box border border-base-300 bg-base-200 sm:flex-none">
           <button
             type="button"
             class="btn btn-ghost btn-square"
@@ -29,7 +30,7 @@
           </button>
 
           <!-- aria-live: el lector de pantalla anuncia la semana nueva al cambiarla -->
-          <div class="flex min-w-48 flex-col items-center px-2 tabular-nums" aria-live="polite">
+          <div class="flex min-w-0 flex-1 flex-col items-center px-2 tabular-nums sm:min-w-48" aria-live="polite">
             <span class="font-bold">{{ rangeLabel() }}</span>
             <span class="text-xs text-base-content/60">{{ rangeHint() }}</span>
           </div>
@@ -63,17 +64,17 @@
     } @else if (sessionsResource.hasValue()) {
       <!-- Resumen de la semana (tabular-nums: las cifras no "bailan" al cambiar) -->
       <dl class="grid grid-cols-3 gap-3 tabular-nums">
-        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-4">
+        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-3 sm:p-4">
           <dt class="text-sm text-base-content/60">Sesiones</dt>
-          <dd class="text-2xl font-bold">{{ stats().sessions }}</dd>
+          <dd class="text-xl font-bold sm:text-2xl">{{ stats().sessions }}</dd>
         </div>
-        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-4">
+        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-3 sm:p-4">
           <dt class="text-sm text-base-content/60">Series</dt>
-          <dd class="text-2xl font-bold">{{ stats().sets }}</dd>
+          <dd class="text-xl font-bold sm:text-2xl">{{ stats().sets }}</dd>
         </div>
-        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-4">
+        <div class="flex flex-col gap-1 rounded-box bg-base-200 p-3 sm:p-4">
           <dt class="text-sm text-base-content/60">Volumen</dt>
-          <dd class="text-2xl font-bold whitespace-nowrap">{{ stats().volumeKg | volume }}</dd>
+          <dd class="text-xl font-bold sm:text-2xl whitespace-nowrap">{{ stats().volumeKg | volume }}</dd>
         </div>
       </dl>
 
@@ -89,7 +90,8 @@
                   <span class="text-2xl font-bold leading-tight tabular-nums">{{ row.date | date: "d" }}</span>
                 </div>
 
-                <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+                <!-- Base de 12rem: en móvil cabe junto a la fecha y las acciones bajan a otra fila -->
+                <div class="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
                   <span class="truncate text-lg font-bold">{{ row.session.routineName }}</span>
                   <span class="text-sm text-base-content/60 tabular-nums">
                     {{ row.exercises }} {{ row.exercises === 1 ? "ejercicio" : "ejercicios" }}
@@ -98,8 +100,9 @@
                   </span>
                 </div>
 
-                <div class="flex items-center gap-2">
-                  <a [routerLink]="['/workout-sessions', row.session.id]" class="btn btn-outline">
+                <!-- Móvil: acciones en su propia fila; "Ver detalle" ocupa el ancho libre (flex-1) -->
+                <div class="flex w-full items-center gap-2 sm:w-auto">
+                  <a [routerLink]="['/workout-sessions', row.session.id]" class="btn btn-outline flex-1 sm:flex-none">
                     Ver detalle
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />

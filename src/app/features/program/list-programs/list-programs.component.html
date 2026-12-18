@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-base-200 py-8">
   <div class="page-container">
     <div class="flex items-center gap-4 mb-8">
-      <button routerLink="/" class="btn btn-ghost btn-circle">
+      <button routerLink="/" class="btn btn-ghost btn-circle" aria-label="Volver al inicio">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -18,7 +18,7 @@
         </svg>
       </button>
       <div>
-        <h1 class="text-3xl font-bold text-base-content">Mis programas</h1>
+        <h1 class="text-2xl font-bold text-base-content sm:text-3xl">Mis programas</h1>
         <p class="text-base-content/60 text-sm mt-0.5">
           Todos tus programas de entrenamiento guardados
         </p>
@@ -82,8 +82,9 @@
           <div
             class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow duration-200"
           >
-            <div class="card-body flex-row items-center gap-4 p-5">
-              <div class="bg-primary/10 rounded-full p-3 shrink-0">
+            <div class="card-body flex-row items-center gap-3 p-4 sm:gap-4 sm:p-5">
+              <!-- En móvil se oculta el icono para dejar más ancho al nombre -->
+              <div class="bg-primary/10 rounded-full p-3 shrink-0 hidden sm:block">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
@@ -101,8 +102,8 @@
               </div>
 
               <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
-                  <h3 class="font-semibold text-base-content truncate">
+                <div class="flex flex-wrap items-center gap-x-2">
+                  <h3 class="min-w-0 max-w-full font-semibold text-base-content truncate">
                     {{ program.name }}
                   </h3>
                   @if (program.active) {
@@ -124,7 +125,8 @@
               <div class="flex gap-1 shrink-0">
                 <button
                   (click)="editProgram(program.id)"
-                  class="btn btn-ghost btn-sm btn-square tooltip"
+                  class="btn btn-ghost btn-square tooltip sm:btn-sm"
+                  aria-label="Editar programa"
                   data-tip="Editar"
                 >
                   <svg
@@ -143,7 +145,8 @@
                   </svg>
                 </button>
                 <button
-                  class="btn btn-ghost btn-sm btn-square text-error tooltip"
+                  class="btn btn-ghost btn-square text-error tooltip sm:btn-sm"
+                  aria-label="Eliminar programa"
                   data-tip="Eliminar"
                   (click)="prepareDeleteProgram(program)"
                 >
