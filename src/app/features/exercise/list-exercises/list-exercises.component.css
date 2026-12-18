@@ -1,3 +1,4 @@
+/* Fila de chips con scroll horizontal pero sin barra visible */
 .tabs-scroll::-webkit-scrollbar {
   display: none;
 }

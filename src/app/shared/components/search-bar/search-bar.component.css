@@ -1,0 +1,5 @@
+/* El input de tipo search trae su propia X en Chrome/Safari; usamos la nuestra.
+   Tiene que estar aquí: el CSS de un componente no llega a los elementos de sus hijos */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}

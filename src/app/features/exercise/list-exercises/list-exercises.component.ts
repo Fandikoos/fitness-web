@@ -1,34 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, ElementRef, inject, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ExerciseService } from '../../../core/services/exercise.service';
 import { ExerciseTemplateResponse } from '../../../shared/interfaces/exercise-template.interface';
+import { PageResponse } from '../../../shared/interfaces/page-response';
+import { RoutineExerciseResponse } from '../../../shared/interfaces/routine.interface';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
-import { RoutineExerciseRequest, RoutineExerciseResponse } from '../../../shared/interfaces/routine.interface';
-import { MUSCLE_GROUPS } from '../../../shared/utils/muscle-groups';
+import { MuscleGroupTileComponent } from '../../../shared/components/muscle-group-tile/muscle-group-tile.component';
 import { MuscleGroupLabelPipe } from '../../../shared/pipes/muscle-group-label.pipe';
+import { MUSCLE_GROUPS, muscleGroupChipTone } from '../../../shared/utils/muscle-groups';
+import { SearchBarComponent } from '../../../shared/components/search-bar/search-bar.component';
 
-// Weight and reps stay null while the user has not typed them yet
-interface SetDraft {
-  weightKg: number | null;
-  reps: number | null;
-  rpe: number | null;
-}
-
-interface ExerciseDraft {
-  id?: number;
-  exerciseTemplate: ExerciseTemplateResponse;
-  notes: string;
-  sets: SetDraft[];
-}
-
-// Matches the backend column: precision = 5, scale = 2
-const MAX_WEIGHT_KG = 999.99;
-
+// El modal solo elige ejercicios del catálogo. Las series y las notas se editan después,
+// en el editor del día; aquí solo se conservan las de los ejercicios que ya estaban en la rutina.
 @Component({
   selector: 'app-list-exercises',
   templateUrl: './list-exercises.component.html',
-  imports: [FormsModule, PaginationComponent, MuscleGroupLabelPipe],
+  imports: [PaginationComponent, MuscleGroupTileComponent, MuscleGroupLabelPipe, SearchBarComponent],
   styleUrls: ['./list-exercises.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,46 +25,87 @@ export class ListExercisesComponent {
 
   exercisesSelected = output<RoutineExerciseResponse[]>();
 
-  readonly muscleGroups = MUSCLE_GROUPS;
-  activeMuscleGroup = signal<string>('CHEST');
-  selectedExercises = signal<Map<number, ExerciseDraft>>(new Map());
-  private brokenImages = signal<Set<number>>(new Set());
+  // Cada chip lleva ya calculada la clase de su color al estar seleccionado (no cambia nunca)
+  readonly muscleGroups = MUSCLE_GROUPS.map(group => ({ ...group, activeClass: muscleGroupChipTone(group.value) }));
 
-  currentPage = signal(0);
+  // '' = «Todos»: el servicio manda el parámetro vacío y el backend no filtra por grupo
+  activeMuscleGroup = signal<string>('');
+
+  // Texto del buscador: cambia en cada tecla (es lo que pinta el input)
+  searchByName = signal<string>('');
+
+  // Copia "retrasada" del texto: solo cambia cuando el usuario lleva 400 ms sin escribir.
+  // Es la que usa el rxResource, así que no se lanza una petición por tecla.
+  // debounced() (experimental en Angular 22) devuelve un Resource: se lee con .value().
+  // - Mientras espera, value() sigue dando el texto anterior.
+  // - Si el texto final es igual al anterior ("press" → "pressa" → "press"), no cambia nada.
+  // - value() aquí nunca lanza error: solo pasaría si la función de origen lanzara una excepción.
+  protected readonly debouncedSearch = debounced(() => this.searchByName().trim(), 400);
+
+  // La selección vive fuera del recurso paginado: no se pierde al cambiar de grupo, de búsqueda o de página.
+  // Un Map mantiene el orden de inserción, que será el orden de los ejercicios en la rutina.
+  private selectedExercises = signal<Map<number, RoutineExerciseResponse>>(new Map());
+
+  // Cuántos ejercicios tenía ya el día al abrir el modal (para el texto del botón)
+  private initialCount = signal(0);
+
   readonly selection = computed(() => Array.from(this.selectedExercises().values()));
   readonly selectionCount = computed(() => this.selectedExercises().size);
-  readonly canConfirm = computed(() =>
-    this.selectionCount() > 0 &&
-    this.selection().every(draft => draft.sets.every(set => this.isSetValid(set)))
-  );
+  readonly selectionNames = computed(() => this.selection().map(e => e.exerciseTemplate.name).join(', '));
+  readonly plural = computed(() => (this.selectionCount() !== 1 ? 's' : ''));
+  // Si el día ya tenía ejercicios, el modal guarda la lista entera; si no, solo añade
+  readonly confirmVerb = computed(() => (this.initialCount() > 0 ? 'Guardar' : 'Añadir'));
 
-  private readonly pageSize = 8;
+  // Vuelve a la página 0 cada vez que cambia un filtro (búsqueda o grupo muscular);
+  // goToPage() la sigue pudiendo cambiar a mano con set()
+  currentPage = linkedSignal({
+    source: () => ({ name: this.debouncedSearch.value(), muscleGroup: this.activeMuscleGroup() }),
+    computation: () => 0,
+  });
+
+  private readonly pageSize = 12;
   private dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('exerciseDialog');
+  private searchBar = viewChild.required(SearchBarComponent);
 
-  // Recarga sola cuando cambia el grupo muscular o la página
+  // Recarga sola cuando cambia la búsqueda (ya con debounce), el grupo muscular o la página.
+  // Si llega una búsqueda nueva con la anterior en vuelo, rxResource cancela la anterior.
   exercisesResource = rxResource({
     params: () => ({
+      name: this.debouncedSearch.value(),
       muscleGroup: this.activeMuscleGroup(),
       page: this.currentPage(),
     }),
     stream: ({ params }) =>
-      this.exerciseService.getByMuscleGroup(params.page, this.pageSize, params.muscleGroup),
+      this.exerciseService.getByNameAndMuscleGroup(params.page, this.pageSize, params.name, params.muscleGroup),
   });
 
   // value() lanza una excepción si la petición ha fallado, así que solo se lee si hasValue() es true.
-  // Si no hay datos (cargando o error), la página es null y los computed de abajo dan valores vacíos.
-  private page = computed(() => (this.exercisesResource.hasValue() ? this.exercisesResource.value() : null));
+  // Mientras llega la página nueva se mantiene la anterior (linkedSignal recibe su valor previo):
+  // así la rejilla no parpadea con un spinner en cada tecla. Es null solo en la primera carga.
+  protected page = linkedSignal<PageResponse<ExerciseTemplateResponse> | undefined, PageResponse<ExerciseTemplateResponse> | null>({
+    source: () => (this.exercisesResource.hasValue() ? this.exercisesResource.value() : undefined),
+    computation: (value, previous) => value ?? previous?.value ?? null,
+  });
 
   exercises = computed(() => this.page()?.content ?? []);
   totalPages = computed(() => this.page()?.totalPages ?? 0);
   totalElements = computed(() => this.page()?.totalElements ?? 0);
 
+  readonly activeGroupLabel = computed(
+    () => this.muscleGroups.find(group => group.value === this.activeMuscleGroup())?.label ?? '',
+  );
+
+  // "5 resultados" + "para «sentadilla» en todo el catálogo"
+  readonly resultsCount = computed(() => `${this.totalElements()} resultado${this.totalElements() !== 1 ? 's' : ''}`);
+  readonly resultsScope = computed(() => {
+    const term = this.debouncedSearch.value();
+    const where = this.activeMuscleGroup() ? `en ${this.activeGroupLabel()}` : 'en todo el catálogo';
+    return term ? `para «${term}» ${where}` : where;
+  });
+
   open(current: RoutineExerciseResponse[] = []): void {
-    this.selectedExercises.set(new Map(
-      current.map(exercise => [exercise.exerciseTemplate.id, this.toDraft(exercise)])
-    ));
-    this.activeMuscleGroup.set('CHEST');
-    this.currentPage.set(0);
+    this.selectedExercises.set(new Map(current.map(exercise => [exercise.exerciseTemplate.id, exercise])));
+    this.initialCount.set(current.length);
     // No hace falta pedir los ejercicios a mano: rxResource reacciona a los cambios de las signals
     this.dialogRef().nativeElement.showModal();
   }
@@ -86,11 +114,21 @@ export class ListExercisesComponent {
     this.dialogRef().nativeElement.close();
   }
 
+  // Se ejecuta al cerrar de cualquier forma (botón, Escape o clic fuera).
+  // Se limpian los filtros ahora y no al abrir: así la siguiente vez el catálogo ya está cargado.
+  onDialogClosed(): void {
+    this.searchByName.set('');
+    this.activeMuscleGroup.set('');
+  }
+
   selectMuscleGroup(group: string): void {
-    if (this.activeMuscleGroup() === group) return;
+    // La página vuelve a 0 sola (linkedSignal de currentPage)
     this.activeMuscleGroup.set(group);
-    this.currentPage.set(0);
-    // BEFORE: this.loadExercises(); — no longer needed
+  }
+
+  // Se delega en el buscador: vacía el texto (searchByName, por el [(value)]) y le devuelve el foco
+  clearSearch(): void {
+    this.searchBar().clear();
   }
 
   toggleExercise(exercise: ExerciseTemplateResponse): void {
@@ -99,7 +137,7 @@ export class ListExercisesComponent {
       if (next.has(exercise.id)) {
         next.delete(exercise.id);
       } else {
-        next.set(exercise.id, { exerciseTemplate: exercise, notes: '', sets: [] });
+        next.set(exercise.id, { exerciseTemplate: exercise, orderInRoutine: 0, notes: '', sets: [] });
       }
       return next;
     });
@@ -109,104 +147,16 @@ export class ListExercisesComponent {
     return this.selectedExercises().has(id);
   }
 
-  updateNotes(exerciseId: number, notes: string): void {
-    this.updateDraft(exerciseId, draft => ({ ...draft, notes }));
-  }
-
-  // New sets start from the previous one, since sets are usually similar
-  addSet(exerciseId: number): void {
-    this.updateDraft(exerciseId, draft => {
-      const lastSet = draft.sets.at(-1);
-      const newSet: SetDraft = lastSet ? { ...lastSet } : { weightKg: null, reps: null, rpe: null };
-      return { ...draft, sets: [...draft.sets, newSet] };
-    });
-  }
-
-  updateSet(exerciseId: number, setIndex: number, changes: Partial<SetDraft>): void {
-    this.updateDraft(exerciseId, draft => ({
-      ...draft,
-      sets: draft.sets.map((set, i) => i === setIndex ? { ...set, ...changes } : set),
-    }));
-  }
-
-  removeSet(exerciseId: number, setIndex: number): void {
-    this.updateDraft(exerciseId, draft => ({
-      ...draft,
-      sets: draft.sets.filter((_, i) => i !== setIndex),
-    }));
-  }
-
-  hasInvalidWeight(set: SetDraft): boolean {
-    return set.weightKg !== null && (set.weightKg < 0 || set.weightKg > MAX_WEIGHT_KG);
-  }
-
-  hasInvalidReps(set: SetDraft): boolean {
-    return set.reps !== null && (set.reps < 1 || !Number.isInteger(set.reps));
-  }
-
-  hasInvalidRpe(set: SetDraft): boolean {
-    return set.rpe !== null && (set.rpe < 1 || set.rpe > 10 || !Number.isInteger(set.rpe));
-  }
-
-  hasBrokenImage(exerciseId: number): boolean {
-    return this.brokenImages().has(exerciseId);
-  }
-
-  markImageAsBroken(exerciseId: number): void {
-    this.brokenImages.update(current => new Set(current).add(exerciseId));
-  }
-
   goToPage(page: number): void {
     this.currentPage.set(page);
   }
 
   confirm(): void {
-    const selected = this.selection();
-    const routineExerciseResponseToCreate: RoutineExerciseResponse[] = [];
-
-    for (let i = 0; i < selected.length; i++) {
-      const draft = selected[i];
-      routineExerciseResponseToCreate.push({
-        id: draft.id,
-        exerciseTemplate: draft.exerciseTemplate,
-        orderInRoutine: i + 1,
-        notes: draft.notes.trim(),
-        // The "!" is safe: canConfirm() blocks this method while weight or reps are null
-        sets: draft.sets.map((set, setIndex) => ({
-          numberSet: setIndex + 1,
-          weightKg: set.weightKg!,
-          reps: set.reps!,
-          rpe: set.rpe,
-        })),
-      });
-    }
-
-    this.exercisesSelected.emit(routineExerciseResponseToCreate);
+    // El orden de la rutina es el orden en que se seleccionaron
+    this.exercisesSelected.emit(
+      this.selection().map((exercise, index) => ({ ...exercise, orderInRoutine: index + 1 })),
+    );
     this.close();
-  }
-
-  private toDraft(exercise: RoutineExerciseResponse): ExerciseDraft {
-    return {
-      id: exercise.id,
-      exerciseTemplate: exercise.exerciseTemplate,
-      notes: exercise.notes ?? '',
-      sets: [...exercise.sets]
-        .sort((a, b) => a.numberSet - b.numberSet)
-        .map(({ weightKg, reps, rpe }) => ({ weightKg, reps, rpe })),
-    };
-  }
-
-  private updateDraft(exerciseId: number, change: (draft: ExerciseDraft) => ExerciseDraft): void {
-    this.selectedExercises.update(current => {
-      const draft = current.get(exerciseId);
-      if (!draft) return current;
-      return new Map(current).set(exerciseId, change(draft));
-    });
-  }
-
-  private isSetValid(set: SetDraft): boolean {
-    return set.weightKg !== null && set.reps !== null
-      && !this.hasInvalidWeight(set) && !this.hasInvalidReps(set) && !this.hasInvalidRpe(set);
   }
 
   // --- BEFORE (manual signals + subscribe) ---

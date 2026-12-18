@@ -44,7 +44,7 @@ export class Step2RoutineComponent implements OnInit {
   }
 
   onFinalize(): void {
-    this.toastService.success('¡Rutina finalizada correctamente!');
+    this.toastService.success('¡Programa finalizado correctamente!');
     this.createRoutineState.reset();
     this.router.navigate(['/']);
   }

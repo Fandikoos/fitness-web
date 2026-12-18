@@ -1,290 +1,272 @@
-<dialog #exerciseDialog class="modal">
+<dialog #exerciseDialog class="modal" (close)="onDialogClosed()">
   <!-- Móvil: pantalla completa (h-dvh = alto visible real, sin las barras del navegador).
-       A partir de sm vuelve a ser una ventana centrada con bordes redondeados -->
+       A partir de sm vuelve a ser una ventana centrada con bordes redondeados.
+       Sin padding en la caja: cada zona pone el suyo para que los bordes lleguen de lado a lado -->
   <div
-    class="modal-box flex flex-col w-full max-w-none h-dvh max-h-none rounded-none p-4 sm:w-11/12 sm:max-w-6xl sm:h-[85vh] sm:rounded-box sm:p-6"
+    class="modal-box flex flex-col w-full max-w-none h-dvh max-h-none rounded-none p-0 sm:w-11/12 sm:max-w-7xl sm:h-[85vh] sm:rounded-box"
   >
-    <!-- Wrapper keeps the <p> from being a flex item, so the ".card-body p { flex-grow: 1 }" rule has no effect -->
-    <div class="shrink-0">
-      <h3 class="text-lg font-bold">Seleccionar ejercicios</h3>
-      <p class="text-base-content/60 text-sm mt-1">
-        Elige ejercicios a la izquierda y añade notas y series a la derecha
+    <!-- Cabecera: en móvil la X va a la izquierda (como una pantalla), en escritorio a la derecha -->
+    <header
+      class="shrink-0 flex items-center gap-1 px-2 pt-2 sm:items-start sm:gap-4 sm:px-6 sm:pt-5"
+    >
+      <button
+        type="button"
+        class="btn btn-ghost btn-square sm:order-last"
+        aria-label="Cerrar"
+        (click)="close()"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <div class="flex-1 min-w-0">
+        <h3 class="text-lg font-bold sm:text-xl">Añadir ejercicios</h3>
+        <p class="hidden sm:block text-sm text-base-content/60 mt-1">
+          Elige del catálogo. Las Series y notas se configuran después en el
+          día.
+        </p>
+      </div>
+    </header>
+
+    <!-- Búsqueda, filtro de grupo muscular y resumen de resultados -->
+    <div class="shrink-0 flex flex-col gap-3 px-4 pt-3 sm:px-6 sm:pt-4">
+      <!-- [(value)]: el buscador lee y escribe directamente la signal searchByName -->
+      <app-search-bar
+        [(value)]="searchByName"
+        placeholder="Buscar por nombre…"
+        label="Buscar ejercicios por nombre"
+      />
+
+      <!-- Chips de grupo muscular. Móvil: una fila con scroll horizontal que llega hasta el borde.
+           Escritorio: varias filas -->
+      <div
+        role="group"
+        aria-label="Filtrar por grupo muscular"
+        class="tabs-scroll -mx-4 px-4 flex gap-2 overflow-x-auto sm:mx-0 sm:px-0 sm:flex-wrap"
+      >
+        @for (group of muscleGroups; track group.value) {
+          <button
+            type="button"
+            class="btn rounded-full shrink-0 font-medium sm:btn-sm"
+            [class]="
+              activeMuscleGroup() === group.value ? group.activeClass : ''
+            "
+            [attr.aria-pressed]="activeMuscleGroup() === group.value"
+            (click)="selectMuscleGroup(group.value)"
+          >
+            {{ group.label }}
+          </button>
+        }
+      </div>
+
+      <!-- aria-live: el lector de pantalla anuncia el número de resultados al buscar -->
+      <p class="text-sm text-base-content/60 min-h-5" aria-live="polite">
+        @if (page()) {
+          <span class="font-semibold text-base-content">{{
+            resultsCount()
+          }}</span>
+          {{ resultsScope() }}
+        }
       </p>
     </div>
 
-    <div
-      class="flex-1 min-h-0 mt-4 flex flex-col lg:flex-row gap-6 overflow-y-auto lg:overflow-hidden"
-    >
-      <!-- Exercise catalog -->
-      <section class="lg:w-1/2 min-h-0 flex flex-col">
-        <!-- Muscle group tabs -->
-        <div class="overflow-x-auto tabs-scroll shrink-0">
-          <div role="tablist" class="tabs tabs-border flex-nowrap min-w-max">
-            @for (group of muscleGroups; track group.value) {
+    <!-- Catálogo: lo único que hace scroll -->
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
+      @if (exercisesResource.error()) {
+        <div role="alert" class="alert alert-error alert-soft">
+          <span>No se pudieron cargar los ejercicios.</span>
+          <button
+            type="button"
+            class="btn"
+            (click)="exercisesResource.reload()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (!page()) {
+        <!-- Solo en la primera carga; luego se queda la página anterior mientras llega la nueva -->
+        <div class="flex justify-center py-12">
+          <span
+            class="loading loading-spinner loading-lg"
+            aria-label="Cargando ejercicios"
+          ></span>
+        </div>
+      } @else if (exercises().length === 0) {
+        <div class="flex flex-col items-center gap-2 py-12 text-center">
+          <p class="font-medium">No hay ejercicios que coincidan</p>
+          @if (debouncedSearch.value() && activeMuscleGroup()) {
+            <p class="text-sm text-base-content/60">
+              Puede que esté en otro grupo muscular.
+            </p>
+            <button
+              type="button"
+              class="btn btn-primary btn-soft mt-2"
+              (click)="selectMuscleGroup('')"
+            >
+              Buscar «{{ debouncedSearch.value() }}» en todos los grupos
+            </button>
+          } @else if (searchByName()) {
+            <p class="text-sm text-base-content/60">Prueba con otro nombre.</p>
+            <button type="button" class="btn mt-2" (click)="clearSearch()">
+              Borrar búsqueda
+            </button>
+          }
+        </div>
+      } @else {
+        <!-- Móvil: filas (icono, nombre, check). Desde sm: tarjetas con el icono arriba -->
+        <ul
+          class="grid grid-cols-1 gap-2 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+          [class.opacity-60]="exercisesResource.isLoading()"
+          [attr.aria-busy]="exercisesResource.isLoading()"
+        >
+          @for (exercise of exercises(); track exercise.id) {
+            <li>
               <button
                 type="button"
-                role="tab"
-                class="tab tab-sm whitespace-nowrap"
-                [class.tab-active]="activeMuscleGroup() === group.value"
-                (click)="selectMuscleGroup(group.value)"
+                class="relative w-full h-full flex items-center gap-3 p-2.5 text-left rounded-box border transition-colors sm:flex-col sm:items-stretch sm:gap-0 sm:p-0 sm:overflow-hidden"
+                [class]="
+                  isSelected(exercise.id)
+                    ? 'border-primary ring-2 ring-primary/30 bg-primary/5'
+                    : 'border-base-300 bg-base-100 hover:border-base-content/30'
+                "
+                [attr.aria-pressed]="isSelected(exercise.id)"
+                (click)="toggleExercise(exercise)"
               >
-                {{ group.label }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <!-- Exercise list -->
-        <div class="flex-1 min-h-0 overflow-y-auto mt-4">
-          @if (exercisesResource.isLoading()) {
-            <div class="flex justify-center py-12">
-              <span class="loading loading-spinner loading-lg"></span>
-            </div>
-          } @else if (exercisesResource.error()) {
-            <div class="alert alert-error">
-              <span>No se pudieron cargar los ejercicios</span>
-            </div>
-          } @else {
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-2">
-              @for (exercise of exercises(); track exercise.id) {
-                <div
-                  class="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors border border-base-300 hover:bg-base-200"
-                  [class]="
-                    isSelected(exercise.id)
-                      ? 'bg-primary/10 border-primary/30'
-                      : ''
-                  "
-                  (click)="toggleExercise(exercise)"
-                >
-                  <input
-                    type="checkbox"
-                    class="checkbox checkbox-primary checkbox-sm"
-                    [checked]="isSelected(exercise.id)"
-                    (click)="$event.stopPropagation()"
-                    (change)="toggleExercise(exercise)"
-                  />
-                  <p
-                    class="font-medium text-sm truncate"
+                <app-muscle-group-tile
+                  [muscleGroup]="exercise.muscleGroup"
+                  class="size-12 shrink-0 rounded-lg sm:h-26 sm:w-full sm:rounded-none"
+                />
+                <span class="flex-1 min-w-0 sm:px-3.5 sm:pt-3 sm:pb-3.5">
+                  <span
+                    class="block font-semibold leading-snug line-clamp-2"
                     [title]="exercise.name"
                   >
                     {{ exercise.name }}
-                  </p>
-                </div>
-              } @empty {
-                <div
-                  class="col-span-full text-center text-base-content/60 py-12"
+                  </span>
+                  <span class="block text-sm text-base-content/60 mt-0.5">
+                    {{ exercise.muscleGroup | muscleGroupLabel }}
+                  </span>
+                </span>
+                <!-- Check: en móvil siempre visible a la derecha (vacío o marcado);
+                     en las tarjetas solo aparece, arriba a la derecha, cuando está seleccionado -->
+                <span
+                  class="size-6.5 shrink-0 rounded-full border-2 flex items-center justify-center sm:absolute sm:top-2.5 sm:right-2.5"
+                  [class]="
+                    isSelected(exercise.id)
+                      ? 'bg-primary border-primary text-primary-content'
+                      : 'border-base-300 sm:hidden'
+                  "
                 >
-                  No hay ejercicios para este grupo muscular
-                </div>
-              }
-            </div>
+                  @if (isSelected(exercise.id)) {
+                    <svg
+                      class="size-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5 9-10" />
+                    </svg>
+                  }
+                </span>
+              </button>
+            </li>
           }
-        </div>
+        </ul>
 
-        <!-- Pagination -->
         <app-pagination
           [currentPage]="currentPage()"
           [totalPages]="totalPages()"
           (pageChange)="goToPage($event)"
         />
-      </section>
-
-      <!-- Selected exercises: image, notes and sets -->
-      <aside
-        class="lg:w-1/2 min-h-0 flex flex-col border-t lg:border-t-0 lg:border-l border-base-300 pt-4 lg:pt-0 lg:pl-6"
-      >
-        <div class="flex items-center gap-2 shrink-0">
-          <h4 class="font-semibold text-sm">Tu selección</h4>
-          <span class="badge badge-primary badge-sm">{{
-            selectionCount()
-          }}</span>
-        </div>
-
-        <div class="flex-1 min-h-0 overflow-y-auto mt-3 space-y-3 lg:pr-1">
-          @for (draft of selection(); track draft.exerciseTemplate.id) {
-            <article class="rounded-box border border-base-300 bg-base-100 p-3">
-              <div class="flex items-center gap-3">
-                @if (
-                  draft.exerciseTemplate.imageUrl &&
-                  !hasBrokenImage(draft.exerciseTemplate.id)
-                ) {
-                  <img
-                    [src]="draft.exerciseTemplate.imageUrl"
-                    (error)="markImageAsBroken(draft.exerciseTemplate.id)"
-                    class="size-20 shrink-0 rounded-lg object-contain bg-base-200"
-                    [alt]="draft.exerciseTemplate.name"
-                  />
-                } @else {
-                  <div
-                    class="size-20 shrink-0 rounded-lg bg-base-200 flex items-center justify-center text-xl font-semibold text-base-content/40"
-                  >
-                    {{ draft.exerciseTemplate.name.charAt(0) }}
-                  </div>
-                }
-
-                <div class="flex-1 min-w-0">
-                  <p
-                    class="font-medium text-sm truncate"
-                    [title]="draft.exerciseTemplate.name"
-                  >
-                    {{ draft.exerciseTemplate.name }}
-                  </p>
-                  <p class="text-xs text-base-content/60">
-                    {{ draft.exerciseTemplate.muscleGroup | muscleGroupLabel }}
-                  </p>
-                </div>
-
-                <!-- Botones pequeños solo con ratón (sm+); en móvil, tamaño cómodo para el dedo -->
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-square self-start sm:btn-xs"
-                  [attr.aria-label]="'Quitar ' + draft.exerciseTemplate.name"
-                  (click)="toggleExercise(draft.exerciseTemplate)"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <textarea
-                class="textarea textarea-sm w-full resize-none mt-3"
-                rows="2"
-                maxlength="255"
-                placeholder="Notas (opcional), p. ej. agarre cerrado, bajada lenta..."
-                [attr.aria-label]="'Notas de ' + draft.exerciseTemplate.name"
-                [ngModel]="draft.notes"
-                (ngModelChange)="updateNotes(draft.exerciseTemplate.id, $event)"
-              ></textarea>
-
-              @if (draft.sets.length > 0) {
-                <table class="table table-xs mt-2">
-                  <thead>
-                    <tr>
-                      <th class="w-8">Serie</th>
-                      <th>Kg</th>
-                      <th>Reps</th>
-                      <th>RPE</th>
-                      <th class="w-8"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (set of draft.sets; track $index; let i = $index) {
-                      <tr>
-                        <td class="font-semibold">{{ i + 1 }}</td>
-                        <td>
-                          <input
-                            type="number"
-                            class="input input-sm w-full sm:input-xs"
-                            min="0"
-                            max="999.99"
-                            step="0.5"
-                            placeholder="0"
-                            inputmode="decimal"
-                            aria-label="Peso en kg"
-                            [class.input-error]="hasInvalidWeight(set)"
-                            [ngModel]="set.weightKg"
-                            (ngModelChange)="
-                              updateSet(draft.exerciseTemplate.id, i, {
-                                weightKg: $event,
-                              })
-                            "
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            class="input input-sm w-full sm:input-xs"
-                            min="1"
-                            step="1"
-                            placeholder="10"
-                            inputmode="numeric"
-                            aria-label="Repeticiones"
-                            [class.input-error]="hasInvalidReps(set)"
-                            [ngModel]="set.reps"
-                            (ngModelChange)="
-                              updateSet(draft.exerciseTemplate.id, i, {
-                                reps: $event,
-                              })
-                            "
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            class="input input-sm w-full sm:input-xs"
-                            min="1"
-                            max="10"
-                            step="1"
-                            placeholder="-"
-                            inputmode="numeric"
-                            aria-label="RPE del 1 al 10, opcional"
-                            [class.input-error]="hasInvalidRpe(set)"
-                            [ngModel]="set.rpe"
-                            (ngModelChange)="
-                              updateSet(draft.exerciseTemplate.id, i, {
-                                rpe: $event,
-                              })
-                            "
-                          />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            class="btn btn-ghost btn-sm btn-square sm:btn-xs"
-                            [attr.aria-label]="'Quitar serie ' + (i + 1)"
-                            (click)="removeSet(draft.exerciseTemplate.id, i)"
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              }
-
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm text-primary mt-2 sm:btn-xs"
-                (click)="addSet(draft.exerciseTemplate.id)"
-              >
-                + Añadir serie
-              </button>
-            </article>
-          } @empty {
-            <div class="text-center text-base-content/60 text-sm py-12">
-              Selecciona un ejercicio para añadir sus notas y series
-            </div>
-          }
-        </div>
-      </aside>
+      }
     </div>
 
-    <!-- Actions -->
-    <!-- flex-wrap: en móvil el aviso ocupa su propia fila (w-full) y los botones bajan -->
-    <div class="modal-action flex-wrap items-center">
-      @if (selectionCount() > 0 && !canConfirm()) {
-        <p class="text-error text-xs w-full sm:w-auto sm:mr-auto">
-          Cada serie necesita un peso y unas repeticiones válidos. El RPE es
-          opcional (1-10).
-        </p>
-      }
-      <button type="button" class="btn btn-ghost" (click)="close()">
+    <!-- Pie: lo seleccionado y las acciones. pb con safe-area para la barra de inicio del iPhone -->
+    <footer
+      class="shrink-0 flex items-center gap-3 border-t border-base-300 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5"
+    >
+      <div class="flex-1 min-w-0">
+        @if (selectionCount() === 0) {
+          <p class="text-sm text-base-content/60">
+            Aún no has seleccionado ejercicios
+          </p>
+        } @else {
+          <!-- Móvil: contador y nombres recortados -->
+          <p class="sm:hidden text-sm">
+            <span class="font-semibold">{{ selectionCount() }}</span>
+            seleccionado{{ plural() }}
+            <span class="block text-xs text-base-content/60 truncate">{{
+              selectionNames()
+            }}</span>
+          </p>
+          <!-- Escritorio: una pastilla por ejercicio, con botón para quitarlo -->
+          <div
+            class="hidden sm:flex flex-wrap items-center gap-2 max-h-20 overflow-y-auto"
+          >
+            <span class="text-sm font-semibold mr-1">
+              {{ selectionCount() }} seleccionado{{ plural() }}
+            </span>
+            @for (item of selection(); track item.exerciseTemplate.id) {
+              <span class="badge badge-primary badge-soft gap-1 pr-0.5">
+                <span class="truncate max-w-48">{{
+                  item.exerciseTemplate.name
+                }}</span>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-circle btn-xs"
+                  [attr.aria-label]="'Quitar ' + item.exerciseTemplate.name"
+                  (click)="toggleExercise(item.exerciseTemplate)"
+                >
+                  <svg
+                    class="size-3"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-ghost hidden sm:inline-flex"
+        (click)="close()"
+      >
         Cancelar
       </button>
       <button
         type="button"
         class="btn btn-primary"
-        [disabled]="!canConfirm()"
+        [disabled]="selectionCount() === 0"
         (click)="confirm()"
       >
-        Guardar {{ selectionCount() }} ejercicio{{
-          selectionCount() !== 1 ? "s" : ""
-        }}
+        {{ confirmVerb() }} {{ selectionCount() }}
+        <span class="hidden sm:inline">ejercicio{{ plural() }}</span>
       </button>
-    </div>
+    </footer>
   </div>
 
-  <form method="dialog" class="modal-backdrop" ngNoForm>
+  <form method="dialog" class="modal-backdrop">
     <button>cerrar</button>
   </form>
 </dialog>

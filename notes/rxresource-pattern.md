@@ -227,9 +227,21 @@ Lo que se eliminó:
 
 - **`chain()`**: dentro de `params` permite que un resource dependa de otro (si el primero carga o falla, el segundo hereda ese estado).
 - **Opción `id`**: identifica el resource para cachearlo con SSR (no aplica a este proyecto, que no usa SSR).
-- **`debounced()`** (experimental): crea un resource a partir de una signal con un retardo, útil para buscadores:
+- **`debounced()`** (experimental): crea un resource a partir de una signal con un retardo, útil para buscadores. Lo usamos en `list-exercises` (buscador del catálogo):
 
 ```typescript
-// Espera 300 ms sin cambios en searchTerm antes de emitir el valor
-debouncedTerm = debounced(() => this.searchTerm(), 300);
+// Espera 300 ms sin cambios en searchTerm antes de cambiar su valor
+debouncedTerm = debounced(() => this.searchTerm().trim(), 300);
+
+// Devuelve un Resource, no una signal: se lee con .value()
+exercises = rxResource({
+  params: () => ({ name: this.debouncedTerm.value() }),
+  stream: ({ params }) => this.service.search(params.name),
+});
 ```
+
+Detalles (comprobados en el código de Angular 22.2):
+- Mientras espera, el estado es `loading` pero `value()` sigue dando el valor anterior, así que no hay saltos.
+- Si el valor final es igual al anterior, no hace nada: equivale a `distinctUntilChanged()` (se puede cambiar con la opción `equal`).
+- `value()` solo lanzaría si la función de origen lanzara una excepción.
+- Equivale a `toSignal(toObservable(signal).pipe(debounceTime(300), distinctUntilChanged()), { initialValue })`, pero sin salir de las signals a RxJS y volver. Como es experimental, su API puede cambiar en una versión futura.

@@ -1,0 +1,47 @@
+<!-- Sin márgenes ni padding exterior: los pone quien lo usa -->
+<label class="input w-full h-12">
+  <span class="sr-only">{{ label() }}</span>
+  <svg
+    class="size-5 shrink-0 text-base-content/50"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-4-4" />
+  </svg>
+  <input
+    #searchInput
+    type="search"
+    class="grow"
+    autocomplete="off"
+    enterkeyhint="search"
+    [placeholder]="placeholder()"
+    [value]="value()"
+    (input)="onInput($event)"
+  />
+  @if (value()) {
+    <!-- Móvil: botón de 40 px para el dedo; desde sm, pequeño -->
+    <button
+      type="button"
+      class="btn btn-ghost btn-square -mr-2 sm:btn-sm sm:-mr-1"
+      aria-label="Borrar búsqueda"
+      (click)="clear()"
+    >
+      <svg
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  }
+</label>
