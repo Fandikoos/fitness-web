@@ -100,6 +100,10 @@ export class StatsService {
   Solo la primera petición fallida cierra sesión (comprueba `authService.token()`).
 - **401 en `/auth`** (contraseña mala) → toast con el mensaje del backend, sin redirigir.
 - **403** y resto de errores → toast con `message` (+ `errors`) del `ErrorResponse` del backend.
+  Incluye el 403 del registro con código de invitación incorrecto.
+- **429 en `/auth`** (más de 10 intentos por minuto desde la misma IP) → toast con el mensaje del
+  backend, que ya dice cuántos segundos esperar; si llegara sin cuerpo, se usa la cabecera `Retry-After`.
+  El registro gasta 2 intentos (registro + login automático).
 - El interceptor **relanza siempre** el error, así que el `subscribe` del componente recibe el `error`
   y no ejecuta `next`. El componente solo trata el éxito; si necesita limpiar estado (spinner), usa
   `finalize()`.

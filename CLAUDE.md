@@ -25,7 +25,7 @@ src/app/
 │   ├── interceptors/   # authInterceptor (Bearer token, only to environment.apiUrl), errorInterceptor (toast; 401 → logout + /login?returnUrl, except /auth)
 │   └── services/       # Root singletons: Auth/Routine/Exercise/Program/Toast services, CreateRoutineStateService
 ├── features/           # One folder per feature; pages are lazy-loaded with loadComponent
-│   ├── auth/           # login (/login?returnUrl=X), register (/register, auto-login on success); auth.routes.ts is loaded with path ''
+│   ├── auth/           # login (/login?returnUrl=X), register (/register, requires the invite code, auto-login on success); auth.routes.ts is loaded with path ''
 │   ├── dashboard/      # Home: today card, week stats/strip, last session, coming up (week-summary.ts = pure calcs)
 │   ├── exercise/       # list-exercises (modal picker), select-exercises
 │   ├── program/        # list-programs
