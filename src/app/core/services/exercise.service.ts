@@ -15,12 +15,14 @@ export class ExerciseService {
     return this.http.get<ExerciseTemplateResponse[]>(this.url);
   }
 
-  getByMuscleGroup(page: number, size: number, muscleGroup: string): Observable<PageResponse<ExerciseTemplateResponse>> {
-    const url = `${this.url}/muscle-group/${muscleGroup}`;
+  getByNameAndMuscleGroup(page: number, size: number, name: string, muscleGroup: string): Observable<PageResponse<ExerciseTemplateResponse>> {
+    const url = `${this.url}/search`;
     return this.http.get<PageResponse<ExerciseTemplateResponse>>(url, {
       params: {
         page: page,
         size: size,
+        name: name,
+        muscleGroup: muscleGroup,
       }
     });
   }
