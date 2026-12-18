@@ -71,6 +71,18 @@ The owner likes the current look; design work (including the `frontend-design` s
 - **Layout:** keep the DaisyUI card-based layout. Improvements should target hierarchy, spacing, copy and states (loading, empty, error), not the overall identity.
 - A full redesign (custom theme, display font, removing cards) was tried on 2026-11-24 and rejected: don't propose it again unless asked.
 
+### Responsive (mobile first)
+
+The app is used from phones, so **every page, component and modal must be responsive**: new UI and any UI you touch must work at **375 px** (iPhone SE) with no horizontal scroll, as well as on desktop.
+- **Mobile first:** unprefixed classes are the phone layout; add `sm:`/`md:`/`lg:` for wider screens (not the other way round). Breakpoints: `sm` 640 px, `md` 768 px, `lg` 1024 px.
+- **Navbar:** below `md` the links and "Nuevo programa" live in the hamburger dropdown (`navbar.component.html`); a new top-level page must be added to both menus (`navbarOptions` feeds both).
+- **Modals:** small dialogs use `modal modal-bottom sm:modal-middle` (see `confirm-dialog`); big ones go full screen on mobile (`w-full max-w-none h-dvh max-h-none rounded-none` + `sm:` sizes, see `list-exercises`).
+- **Rows and tables:** let them wrap (`flex-wrap`, `flex-col sm:flex-row`) or use a controlled `overflow-x-auto`; flex children with long text need `min-w-0` + `truncate`. Hide secondary columns/icons on mobile (`hidden sm:block`) rather than squeezing them.
+- **Touch targets:** buttons ≥ ~40 px on mobile (default `btn` size); use `btn-xs`/`btn-sm` only from `sm:` up (e.g. `btn btn-square sm:btn-xs`). Icon-only buttons need an `aria-label`.
+- **Inputs:** `styles.css` forces 16 px font on inputs below `sm` so iOS doesn't zoom on focus; don't override it. Use `inputmode="decimal"`/`"numeric"` on number fields.
+- **DaisyUI dropdowns** stay open while focus is inside: menu items that navigate must blur (see `closeMenu()` in the navbar).
+- Check every UI change in Chrome DevTools device mode at 375 px and 412 px before finishing.
+
 ## Angular 22 Conventions
 
 - All components are **standalone** (no NgModules)

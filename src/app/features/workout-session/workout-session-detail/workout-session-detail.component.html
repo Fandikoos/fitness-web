@@ -23,7 +23,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex min-w-0 flex-col gap-1">
           <p class="text-sm text-base-content/60">{{ detail.longDate }}</p>
-          <h1 class="text-4xl font-bold">{{ detail.session.routineName }}</h1>
+          <h1 class="text-3xl font-bold break-words sm:text-4xl">{{ detail.session.routineName }}</h1>
           <p class="text-sm text-base-content/60 tabular-nums">
             {{ detail.exercises.length }} {{ detail.exercises.length === 1 ? "ejercicio" : "ejercicios" }}
             · {{ detail.sets }} {{ detail.sets === 1 ? "serie" : "series" }}
@@ -47,7 +47,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         @for (exercise of detail.exercises; track exercise.id) {
           <section class="card border border-base-300 bg-base-200" [attr.aria-label]="exercise.exerciseTemplate.name">
-            <div class="card-body gap-3 p-5">
+            <div class="card-body gap-3 p-4 sm:p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-3">
                   <span class="flex size-7 shrink-0 items-center justify-center rounded-field bg-primary/15 text-sm font-bold text-primary">

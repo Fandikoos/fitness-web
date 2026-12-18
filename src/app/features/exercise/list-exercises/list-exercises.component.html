@@ -1,5 +1,9 @@
 <dialog #exerciseDialog class="modal">
-  <div class="modal-box max-w-6xl w-11/12 h-[85vh] flex flex-col">
+  <!-- Móvil: pantalla completa (h-dvh = alto visible real, sin las barras del navegador).
+       A partir de sm vuelve a ser una ventana centrada con bordes redondeados -->
+  <div
+    class="modal-box flex flex-col w-full max-w-none h-dvh max-h-none rounded-none p-4 sm:w-11/12 sm:max-w-6xl sm:h-[85vh] sm:rounded-box sm:p-6"
+  >
     <!-- Wrapper keeps the <p> from being a flex item, so the ".card-body p { flex-grow: 1 }" rule has no effect -->
     <div class="shrink-0">
       <h3 class="text-lg font-bold">Seleccionar ejercicios</h3>
@@ -130,9 +134,10 @@
                   </p>
                 </div>
 
+                <!-- Botones pequeños solo con ratón (sm+); en móvil, tamaño cómodo para el dedo -->
                 <button
                   type="button"
-                  class="btn btn-ghost btn-xs btn-square self-start"
+                  class="btn btn-ghost btn-square self-start sm:btn-xs"
                   [attr.aria-label]="'Quitar ' + draft.exerciseTemplate.name"
                   (click)="toggleExercise(draft.exerciseTemplate)"
                 >
@@ -168,11 +173,12 @@
                         <td>
                           <input
                             type="number"
-                            class="input input-xs w-full"
+                            class="input input-sm w-full sm:input-xs"
                             min="0"
                             max="999.99"
                             step="0.5"
                             placeholder="0"
+                            inputmode="decimal"
                             aria-label="Peso en kg"
                             [class.input-error]="hasInvalidWeight(set)"
                             [ngModel]="set.weightKg"
@@ -186,10 +192,11 @@
                         <td>
                           <input
                             type="number"
-                            class="input input-xs w-full"
+                            class="input input-sm w-full sm:input-xs"
                             min="1"
                             step="1"
                             placeholder="10"
+                            inputmode="numeric"
                             aria-label="Repeticiones"
                             [class.input-error]="hasInvalidReps(set)"
                             [ngModel]="set.reps"
@@ -203,11 +210,12 @@
                         <td>
                           <input
                             type="number"
-                            class="input input-xs w-full"
+                            class="input input-sm w-full sm:input-xs"
                             min="1"
                             max="10"
                             step="1"
                             placeholder="-"
+                            inputmode="numeric"
                             aria-label="RPE del 1 al 10, opcional"
                             [class.input-error]="hasInvalidRpe(set)"
                             [ngModel]="set.rpe"
@@ -221,7 +229,7 @@
                         <td>
                           <button
                             type="button"
-                            class="btn btn-ghost btn-xs btn-square"
+                            class="btn btn-ghost btn-sm btn-square sm:btn-xs"
                             [attr.aria-label]="'Quitar serie ' + (i + 1)"
                             (click)="removeSet(draft.exerciseTemplate.id, i)"
                           >
@@ -236,7 +244,7 @@
 
               <button
                 type="button"
-                class="btn btn-ghost btn-xs text-primary mt-2"
+                class="btn btn-ghost btn-sm text-primary mt-2 sm:btn-xs"
                 (click)="addSet(draft.exerciseTemplate.id)"
               >
                 + Añadir serie
@@ -252,9 +260,10 @@
     </div>
 
     <!-- Actions -->
-    <div class="modal-action items-center">
+    <!-- flex-wrap: en móvil el aviso ocupa su propia fila (w-full) y los botones bajan -->
+    <div class="modal-action flex-wrap items-center">
       @if (selectionCount() > 0 && !canConfirm()) {
-        <p class="text-error text-xs mr-auto">
+        <p class="text-error text-xs w-full sm:w-auto sm:mr-auto">
           Cada serie necesita un peso y unas repeticiones válidos. El RPE es
           opcional (1-10).
         </p>

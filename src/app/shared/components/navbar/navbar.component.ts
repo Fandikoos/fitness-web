@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -21,6 +22,7 @@ export class NavbarComponent {
   private router = inject(Router);
   private createRoutineState = inject(CreateRoutineStateService);
   private authService = inject(AuthService);
+  private document = inject(DOCUMENT);
 
   // Usuario de la sesión (o null). Es la signal computed del servicio: al hacer login o logout
   // cambia y el navbar se repinta solo, sin que este componente tenga que enterarse de nada
@@ -38,6 +40,13 @@ export class NavbarComponent {
   startNewProgram(): void {
     this.createRoutineState.reset();
     this.router.navigate(['/routines/create/step-1']);
+  }
+
+  // Los dropdown de DaisyUI se muestran mientras algo de dentro tiene el foco (:focus-within).
+  // Al pulsar una opción la navbar no se destruye y el foco sigue dentro, así que el menú
+  // se quedaría abierto en la página nueva: quitar el foco lo cierra
+  closeMenu(): void {
+    (this.document.activeElement as HTMLElement | null)?.blur();
   }
 
   logout(): void {

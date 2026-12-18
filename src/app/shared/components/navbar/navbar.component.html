@@ -1,6 +1,47 @@
 <header class="bg-base-100 border-b border-base-300">
   <nav class="navbar page-container min-h-16">
-    <div class="navbar-start gap-6">
+    <div class="navbar-start gap-2 md:gap-6">
+      <!-- Menú hamburguesa: solo en móvil (md:hidden). Lleva las mismas opciones que los
+           enlaces y el botón "Nuevo programa", que por debajo de md se ocultan -->
+      @if (currentUser()) {
+        <div class="dropdown md:hidden">
+          <div tabindex="0" role="button" class="btn btn-ghost btn-square" aria-label="Abrir menú">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              class="size-6"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </div>
+          <ul tabindex="-1" class="dropdown-content menu menu-lg bg-base-100 rounded-box border border-base-300 z-20 mt-2 w-64 p-2 shadow-lg">
+            @for (option of navbarOptions; track option.route) {
+              <li>
+                <!-- El dropdown se cierra al perder el foco; al navegar el foco se queda en el
+                     enlace, así que closeMenu() lo quita a mano -->
+                <a
+                  [routerLink]="option.route"
+                  routerLinkActive="bg-primary/15 text-primary font-semibold"
+                  [routerLinkActiveOptions]="{ exact: option.exact }"
+                  (click)="closeMenu()"
+                >
+                  {{ option.label }}
+                </a>
+              </li>
+            }
+            <li class="mt-2">
+              <button type="button" class="btn btn-primary" (click)="closeMenu(); startNewProgram()">
+                Nuevo programa
+              </button>
+            </li>
+          </ul>
+        </div>
+      }
+
       <!-- Logo -->
       <a routerLink="/" class="flex items-center gap-3">
         <span class="bg-primary text-primary-content rounded-lg p-1.5 flex">
@@ -34,7 +75,8 @@
 
       <!-- Links: solo con sesión (sin token, esas páginas darían 401) -->
       @if (currentUser()) {
-        <ul class="menu menu-horizontal gap-1 p-0">
+        <!-- Mobile first: ocultos por defecto (móvil) y visibles a partir de md -->
+        <ul class="menu menu-horizontal gap-1 p-0 hidden md:flex">
           @for (option of navbarOptions; track option.route) {
             <li>
               <a
@@ -54,7 +96,7 @@
     <div class="navbar-end gap-2">
       <!-- "as user": guarda el valor del @if en una variable; dentro, TypeScript ya sabe que no es null -->
       @if (currentUser(); as user) {
-        <a (click)="startNewProgram()" class="btn btn-primary rounded-lg">
+        <button type="button" (click)="startNewProgram()" class="btn btn-primary rounded-lg hidden md:inline-flex">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -70,7 +112,7 @@
             />
           </svg>
           Nuevo programa
-        </a>
+        </button>
 
         <!-- Menú del usuario. El dropdown de DaisyUI se abre al recibir el foco (tabindex="0")
              y se cierra al perderlo: no hace falta ningún signal "abierto/cerrado" -->
@@ -88,7 +130,7 @@
               <span class="truncate">{{ user.email }}</span>
             </li>
             <li>
-              <button type="button" (click)="logout()">
+              <button type="button" (click)="closeMenu(); logout()">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"

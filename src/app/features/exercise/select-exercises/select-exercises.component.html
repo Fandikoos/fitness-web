@@ -53,7 +53,7 @@
 
   <!-- Selected exercises -->
   <div>
-    <div class="flex items-center justify-between mb-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <span class="font-medium text-sm"
         >Ejercicios ({{ selectedExercises().length }})</span
       >
@@ -77,14 +77,50 @@
           track exercise.exerciseTemplate.id;
           let i = $index
         ) {
-          <li class="flex items-center gap-3 bg-base-200 rounded-lg px-3 py-2">
-            <span class="badge badge-neutral badge-sm font-bold">{{
-              i + 1
-            }}</span>
-            <div class="flex flex-col gap-0.5">
+          <!-- Móvil: datos arriba y botones en una fila debajo (flex-col), con tamaño táctil.
+               A partir de sm todo en una fila y botones pequeños -->
+          <li
+            class="flex flex-col gap-2 bg-base-200 rounded-lg px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
+          >
+            <div class="flex flex-1 min-w-0 items-start gap-3 sm:items-center">
+              <span class="badge badge-neutral badge-sm font-bold">{{
+                i + 1
+              }}</span>
+              <div class="flex-1 min-w-0">
+                <p class="font-medium text-sm">
+                  {{ exercise.exerciseTemplate.name }}
+                </p>
+                <p class="text-xs text-base-content/60">
+                  {{ exercise.exerciseTemplate.muscleGroup | muscleGroupLabel }}
+                </p>
+                @if (exercise.sets.length > 0) {
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    @for (set of exercise.sets; track set.numberSet) {
+                      <span class="badge badge-ghost badge-sm">
+                        {{ set.weightKg }} kg × {{ set.reps }}
+                        @if (set.rpe !== null) {
+                          · RPE {{ set.rpe }}
+                        }
+                      </span>
+                    }
+                  </div>
+                }
+                @if (exercise.notes) {
+                  <p
+                    class="text-xs italic text-base-content/70 mt-1 truncate"
+                    [title]="exercise.notes"
+                  >
+                    {{ exercise.notes }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 self-end sm:self-center">
               <button
                 type="button"
-                class="btn btn-ghost btn-xs btn-square p-0"
+                class="btn btn-ghost btn-square sm:btn-sm"
+                aria-label="Subir ejercicio"
                 [disabled]="i === 0"
                 (click)="moveExercise(i, 'up')"
               >
@@ -92,48 +128,21 @@
               </button>
               <button
                 type="button"
-                class="btn btn-ghost btn-xs btn-square p-0"
+                class="btn btn-ghost btn-square sm:btn-sm"
+                aria-label="Bajar ejercicio"
                 [disabled]="i === selectedExercises().length - 1"
                 (click)="moveExercise(i, 'down')"
               >
                 ▼
               </button>
+              <button
+                type="button"
+                class="btn btn-ghost text-error sm:btn-sm"
+                (click)="removeExercise(i)"
+              >
+                Quitar
+              </button>
             </div>
-            <div class="flex-1 min-w-0">
-              <p class="font-medium text-sm">
-                {{ exercise.exerciseTemplate.name }}
-              </p>
-              <p class="text-xs text-base-content/60">
-                {{ exercise.exerciseTemplate.muscleGroup | muscleGroupLabel }}
-              </p>
-              @if (exercise.sets.length > 0) {
-                <div class="flex flex-wrap gap-1 mt-1">
-                  @for (set of exercise.sets; track set.numberSet) {
-                    <span class="badge badge-ghost badge-sm">
-                      {{ set.weightKg }} kg × {{ set.reps }}
-                      @if (set.rpe !== null) {
-                        · RPE {{ set.rpe }}
-                      }
-                    </span>
-                  }
-                </div>
-              }
-              @if (exercise.notes) {
-                <p
-                  class="text-xs italic text-base-content/70 mt-1 truncate"
-                  [title]="exercise.notes"
-                >
-                  {{ exercise.notes }}
-                </p>
-              }
-            </div>
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs text-error"
-              (click)="removeExercise(i)"
-            >
-              Quitar
-            </button>
           </li>
         }
       </ul>

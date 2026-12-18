@@ -33,12 +33,14 @@
           <h1 class="text-4xl font-bold mt-1">Hoy</h1>
         </div>
 
-        <div class="flex items-center gap-3">
-          <span class="text-sm text-base-content/60">Programa activo</span>
+        <!-- min-w-0 + truncate: un nombre de programa largo se corta con "…" en vez de salirse en móvil -->
+        <div class="flex min-w-0 max-w-full items-center gap-3">
+          <span class="shrink-0 text-sm text-base-content/60">Programa activo</span>
           <span
-            class="badge badge-success badge-soft badge-lg rounded-full font-semibold"
+            class="badge badge-success badge-soft badge-lg rounded-full font-semibold min-w-0"
+            [title]="program.name"
           >
-            {{ program.name }}
+            <span class="truncate">{{ program.name }}</span>
           </span>
         </div>
       </div>

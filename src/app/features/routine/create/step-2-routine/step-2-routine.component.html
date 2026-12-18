@@ -1,6 +1,7 @@
-<div class="flex justify-center px-4 py-8">
+<!-- Móvil: menos margen y relleno para aprovechar el ancho; se recupera desde sm -->
+<div class="flex justify-center px-2 py-4 sm:px-4 sm:py-8">
   <div class="card bg-base-200 shadow-xl w-full max-w-2xl">
-    <div class="card-body">
+    <div class="card-body p-4 sm:p-6">
       <app-create-header
         [currentStep]="2"
         title="Añadir ejercicios"
@@ -23,14 +24,15 @@
       </div>
 
       <!-- Navigation -->
-      <div class="card-actions justify-between mt-4">
+      <!-- flex-wrap: si no caben los tres botones, "Cancelar" y "Finalizar" bajan a otra fila (ml-auto los deja a la derecha) -->
+      <div class="card-actions flex-wrap justify-between gap-2 mt-4">
         <button type="button" class="btn btn-ghost" (click)="onBack()">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
           </svg>
           Atrás
         </button>
-        <div class="flex gap-2">
+        <div class="flex gap-2 ml-auto">
           <button type="button" class="btn btn-ghost" (click)="onCancel()">Cancelar</button>
           <button type="button" class="btn btn-primary" (click)="onFinalize()">
           Finalizar rutina

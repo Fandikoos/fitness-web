@@ -2,7 +2,7 @@
 
 <!-- [formGroup]: conecta esta tarjeta con el FormGroup del ejercicio -->
 <article class="card border border-base-300 bg-base-200" [formGroup]="exerciseForm()">
-  <div class="card-body gap-5">
+  <div class="card-body gap-5 p-4 sm:p-6">
     <!-- Cabecera: imagen, nombre y grupo muscular -->
     <div class="flex items-center gap-4">
       <div
@@ -30,7 +30,7 @@
         }
       </div>
       <div class="flex min-w-0 flex-col items-start gap-1">
-        <h2 class="truncate text-xl font-bold">{{ exercise.exerciseTemplate.name }}</h2>
+        <h2 class="max-w-full truncate text-xl font-bold">{{ exercise.exerciseTemplate.name }}</h2>
         <span class="badge badge-outline badge-sm uppercase tracking-wide text-base-content/70">
           {{ exercise.exerciseTemplate.muscleGroup | muscleGroupLabel }}
         </span>
@@ -61,17 +61,18 @@
       </div>
     </div>
 
-    <!-- Tabla de series. Móvil: se oculta la columna "Última vez" (hidden sm:block) -->
+    <!-- Tabla de series. Móvil: se oculta la columna "Última vez" (hidden sm:block) y se estrechan columnas y huecos -->
     <div formArrayName="sets" class="flex flex-col gap-2">
       <div
-        class="grid grid-cols-[2.5rem_1fr_1fr_1fr_3rem_2rem] items-center gap-2 px-3 text-xs font-bold uppercase tracking-wide text-base-content/60 sm:grid-cols-[3rem_1fr_6rem_6rem_5rem_3.5rem_2.5rem]"
+        class="grid grid-cols-[2rem_1fr_1fr_1fr_2.5rem_2rem] items-center gap-1.5 px-2 sm:gap-2 sm:px-3 text-xs font-bold uppercase tracking-wide text-base-content/60 sm:grid-cols-[3rem_1fr_6rem_6rem_5rem_3.5rem_2.5rem]"
       >
-        <span>Serie</span>
+        <!-- En móvil las columnas son estrechas: cabeceras abreviadas (las celdas ya tienen aria-label) -->
+        <span><span class="sm:hidden">Nº</span><span class="hidden sm:inline">Serie</span></span>
         <span class="hidden sm:block">Última vez</span>
         <span class="text-center">Kg</span>
         <span class="text-center">Reps</span>
         <span class="text-center">RPE</span>
-        <span class="text-center">Hecha</span>
+        <span class="text-center"><span class="sm:hidden">✓</span><span class="hidden sm:inline">Hecha</span></span>
         <span class="sr-only">Quitar</span>
       </div>
 
@@ -82,7 +83,7 @@
         <!-- [formGroupName]="i": esta fila es el FormGroup i del FormArray "sets" -->
         <div
           [formGroupName]="i"
-          class="grid grid-cols-[2.5rem_1fr_1fr_1fr_3rem_2rem] items-center gap-2 rounded-xl px-3 py-2 transition-colors sm:grid-cols-[3rem_1fr_6rem_6rem_5rem_3.5rem_2.5rem]"
+          class="grid grid-cols-[2rem_1fr_1fr_1fr_2.5rem_2rem] items-center gap-1.5 rounded-xl px-2 py-2 sm:gap-2 sm:px-3 transition-colors sm:grid-cols-[3rem_1fr_6rem_6rem_5rem_3.5rem_2.5rem]"
           [class]="done ? 'bg-success/15' : 'bg-base-300/50'"
         >
           <span class="font-semibold">{{ i + 1 }}</span>
@@ -131,13 +132,13 @@
           <input
             type="checkbox"
             formControlName="done"
-            class="checkbox checkbox-success justify-self-center"
+            class="checkbox checkbox-success checkbox-lg justify-self-center sm:checkbox-md"
             [attr.aria-label]="'Serie ' + (i + 1) + ' hecha'"
           />
           <!-- Quitar serie: deshabilitado si es la única (para saltarte el ejercicio basta con no marcarla) -->
           <button
             type="button"
-            class="btn btn-ghost btn-xs btn-square justify-self-center text-base-content/50 hover:text-error"
+            class="btn btn-ghost btn-sm btn-square justify-self-center sm:btn-xs text-base-content/50 hover:text-error"
             [disabled]="exerciseForm().controls.sets.length === 1"
             [attr.aria-label]="'Quitar serie ' + (i + 1)"
             title="Quitar serie"

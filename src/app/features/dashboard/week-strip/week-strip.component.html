@@ -19,11 +19,13 @@
         "
         [attr.aria-current]="day.isToday ? 'date' : null"
       >
+        <!-- Móvil: día y número en dos líneas (flex-col), que "lun 15" no cabe en ~45 px -->
         <span
-          class="text-xs font-bold sm:text-sm first-letter:uppercase"
+          class="flex flex-col text-xs font-bold leading-tight sm:flex-row sm:gap-1 sm:text-sm"
           [class]="day.isToday ? 'text-primary' : 'text-base-content/60'"
         >
-          {{ day.date | date: "EEE d" }}
+          <span class="first-letter:uppercase">{{ day.date | date: "EEE" }}</span>
+          <span>{{ day.date | date: "d" }}</span>
         </span>
 
         <!-- Icono de estado -->
