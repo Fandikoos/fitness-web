@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { ListExercisesComponent } from '../list-exercises/list-exercises.component';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ExerciseTemplateResponse } from '../../../shared/interfaces/exercise-template.interface';
-import { RoutineExerciseRequest, RoutineExerciseResponse, RoutineRequest, RoutineResponse } from '../../../shared/interfaces/routine.interface';
+import { RoutineRequest, RoutineResponse } from '../../../shared/interfaces/routine.interface';
 import { RoutineService } from '../../../core/services/routine.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { MuscleGroupLabelPipe } from '../../../shared/pipes/muscle-group-label.pipe';
+import { RoutineExerciseRowComponent } from '../routine-exercise-row/routine-exercise-row.component';
+import { ExerciseDraft, isSetValid, newDraft, toDraft, toRequest } from './exercise-draft';
 
 @Component({
   selector: 'app-select-exercises',
@@ -14,7 +15,7 @@ import { MuscleGroupLabelPipe } from '../../../shared/pipes/muscle-group-label.p
   imports: [
     ListExercisesComponent,
     ReactiveFormsModule,
-    MuscleGroupLabelPipe,
+    RoutineExerciseRowComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,7 +37,12 @@ export class SelectExercisesComponent implements OnInit {
     description: [''],
   });
 
-  selectedExercises = signal<RoutineExerciseResponse[]>([]);
+  // Los ejercicios del día con sus series y notas, en el orden de la rutina
+  selectedExercises = signal<ExerciseDraft[]>([]);
+  // Bloquea el guardado mientras alguna serie no tenga peso/repeticiones o tenga un valor fuera de rango
+  readonly hasInvalidSets = computed(() =>
+    this.selectedExercises().some(exercise => !exercise.sets.every(isSetValid)),
+  );
   private existingRoutineId = signal<number | null>(null);
   private prefilled = false;
 
@@ -56,12 +62,20 @@ export class SelectExercisesComponent implements OnInit {
   }
 
   openExerciseModal(): void {
-    this.listExercises().open(this.selectedExercises());
+    this.listExercises().open(this.selectedExercises().map(exercise => exercise.exerciseTemplate));
   }
 
-  // The modal edits the whole list, so its result replaces the current one
-  onExercisesSelected(exercises: RoutineExerciseResponse[]): void {
-    this.selectedExercises.set(exercises);
+  // El modal devuelve la lista completa de ejercicios elegidos (solo las plantillas).
+  // Los que ya estaban conservan sus series y notas; los nuevos entran sin series.
+  onExercisesSelected(templates: ExerciseTemplateResponse[]): void {
+    this.selectedExercises.update(current => {
+      const byTemplateId = new Map(current.map(exercise => [exercise.exerciseTemplate.id, exercise]));
+      return templates.map(template => byTemplateId.get(template.id) ?? newDraft(template));
+    });
+  }
+
+  updateExercise(index: number, exercise: ExerciseDraft): void {
+    this.selectedExercises.update(current => current.map((item, i) => (i === index ? exercise : item)));
   }
 
   removeExercise(index: number): void {
@@ -86,17 +100,13 @@ export class SelectExercisesComponent implements OnInit {
       this.routineForm.markAllAsTouched();
       return;
     }
-
-    const exercises: RoutineExerciseRequest[] = [];
-    for (let i = 0; i < this.selectedExercises().length; i++) {
-      const exercise = this.selectedExercises()[i];
-      exercises.push({
-        exerciseTemplateId: exercise.exerciseTemplate.id,
-        orderInRoutine: i + 1,
-        notes: exercise.notes,
-        sets: exercise.sets.map(({ numberSet, weightKg, reps, rpe }) => ({ numberSet, weightKg, reps, rpe })),
-      });
+    // Enter en un input envía el formulario aunque el botón esté desactivado
+    if (this.hasInvalidSets()) {
+      return;
     }
+
+    // El orden de la rutina y el número de serie salen de la posición en la lista
+    const exercises = this.selectedExercises().map(toRequest);
 
     const routine: RoutineRequest = {
       name: this.routineForm.controls.name.value,
@@ -140,7 +150,7 @@ export class SelectExercisesComponent implements OnInit {
     });
 
     this.selectedExercises.set(
-      [...existing.exercises].sort((a, b) => a.orderInRoutine - b.orderInRoutine)
+      [...existing.exercises].sort((a, b) => a.orderInRoutine - b.orderInRoutine).map(toDraft)
     );
   }
 }

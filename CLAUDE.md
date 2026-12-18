@@ -27,7 +27,7 @@ src/app/
 ├── features/           # One folder per feature; pages are lazy-loaded with loadComponent
 │   ├── auth/           # login (/login?returnUrl=X), register (/register, requires the invite code, auto-login on success); auth.routes.ts is loaded with path ''
 │   ├── dashboard/      # Home: today card, week stats/strip, last session, coming up (week-summary.ts = pure calcs)
-│   ├── exercise/       # list-exercises (modal picker), select-exercises
+│   ├── exercise/       # list-exercises (modal picker), select-exercises (day editor) + routine-exercise-row (collapsible sets/notes row)
 │   ├── program/        # list-programs
 │   ├── workout-session/ # history-workout-sessions (/workout-sessions, weekly history + delete), workout-session-detail (/workout-sessions/:id), log-session (/workout-sessions/new?routineId=X)
 │   └── routine/
