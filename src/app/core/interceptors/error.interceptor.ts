@@ -54,5 +54,16 @@ function extractMessage(error: HttpErrorResponse): string {
     if (body?.errors?.length) {
         return `${body.message}: ${body.errors.join(', ')}`;
     }
-    return body?.message ? body.message : 'Error inesperado. Inténtalo de nuevo.';
+    if (body?.message) {
+        // El 429 de /auth (demasiados intentos) también llega aquí: el backend ya dice cuántos segundos esperar
+        return body.message;
+    }
+    // 429 sin cuerpo (p. ej. si algún día lo corta el proxy): la cabecera Retry-After trae los segundos
+    if (error.status === HttpStatusCode.TooManyRequests) {
+        const retryAfter = error.headers.get('Retry-After');
+        return retryAfter
+            ? `Demasiados intentos. Vuelve a intentarlo en ${retryAfter} segundos`
+            : 'Demasiados intentos. Espera un momento y vuelve a intentarlo';
+    }
+    return 'Error inesperado. Inténtalo de nuevo.';
 }

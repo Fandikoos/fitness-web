@@ -98,6 +98,32 @@
           }
         </fieldset>
 
+        <!-- Código de invitación: sin él el backend rechaza el registro (403) -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Código de invitación</legend>
+          <!-- autocomplete off: no es un dato que el navegador deba recordar ni proponer -->
+          <input
+            type="text"
+            formControlName="inviteCode"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            class="input input-bordered w-full"
+            [class.input-error]="form.controls.inviteCode.touched && form.controls.inviteCode.invalid"
+          />
+          @if (form.controls.inviteCode.touched && form.controls.inviteCode.errors) {
+            <p class="fieldset-label text-error">
+              @if (form.controls.inviteCode.errors['required']) {
+                El código de invitación es obligatorio
+              } @else if (form.controls.inviteCode.errors['maxlength']) {
+                El código de invitación no puede superar los 255 caracteres
+              }
+            </p>
+          } @else {
+            <span class="fieldset-label">Te lo da quien te ha invitado a la app</span>
+          }
+        </fieldset>
+
         <button type="submit" class="btn btn-primary mt-2" [disabled]="submitting()">
           @if (submitting()) {
             <span class="loading loading-spinner loading-sm"></span>

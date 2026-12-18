@@ -15,6 +15,8 @@ export interface RegisterRequest {
     email: string;
     password: string;
     displayName: string;
+    // Código que solo conocen los invitados (máx. 255). Si no coincide, el backend responde 403
+    inviteCode: string;
 }
 
 // ---- Respuestas ----

@@ -28,6 +28,7 @@ export class RegisterComponent {
       email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       confirmPassword: ['', Validators.required],
+      inviteCode: ['', [Validators.required, Validators.maxLength(255)]],
     },
     // Segundo argumento de group(): opciones del GRUPO. Aquí va el validador que compara dos campos
     { validators: passwordsMatchValidator },
@@ -40,8 +41,9 @@ export class RegisterComponent {
     }
 
     // confirmPassword solo existe en el front: el backend no lo espera, así que no se envía
-    const { displayName, email, password } = this.form.getRawValue();
-    const request: RegisterRequest = { displayName, email, password };
+    const { displayName, email, password, inviteCode } = this.form.getRawValue();
+    // trim(): al copiar y pegar el código es fácil arrastrar un espacio, y el backend compara exacto
+    const request: RegisterRequest = { displayName, email, password, inviteCode: inviteCode.trim() };
 
     this.submitting.set(true);
     this.authService
