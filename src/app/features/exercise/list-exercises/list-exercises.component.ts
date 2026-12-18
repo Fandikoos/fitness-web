@@ -3,15 +3,14 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ExerciseService } from '../../../core/services/exercise.service';
 import { ExerciseTemplateResponse } from '../../../shared/interfaces/exercise-template.interface';
 import { PageResponse } from '../../../shared/interfaces/page-response';
-import { RoutineExerciseResponse } from '../../../shared/interfaces/routine.interface';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { MuscleGroupTileComponent } from '../../../shared/components/muscle-group-tile/muscle-group-tile.component';
 import { MuscleGroupLabelPipe } from '../../../shared/pipes/muscle-group-label.pipe';
 import { MUSCLE_GROUPS, muscleGroupChipTone } from '../../../shared/utils/muscle-groups';
 import { SearchBarComponent } from '../../../shared/components/search-bar/search-bar.component';
 
-// El modal solo elige ejercicios del catálogo. Las series y las notas se editan después,
-// en el editor del día; aquí solo se conservan las de los ejercicios que ya estaban en la rutina.
+// El modal solo elige ejercicios del catálogo: recibe y devuelve plantillas (ExerciseTemplateResponse).
+// Las series y las notas viven en el editor del día (select-exercises), que no las pierde al reabrirlo.
 @Component({
   selector: 'app-list-exercises',
   templateUrl: './list-exercises.component.html',
@@ -23,7 +22,7 @@ export class ListExercisesComponent {
 
   private exerciseService = inject(ExerciseService);
 
-  exercisesSelected = output<RoutineExerciseResponse[]>();
+  exercisesSelected = output<ExerciseTemplateResponse[]>();
 
   // Cada chip lleva ya calculada la clase de su color al estar seleccionado (no cambia nunca)
   readonly muscleGroups = MUSCLE_GROUPS.map(group => ({ ...group, activeClass: muscleGroupChipTone(group.value) }));
@@ -44,14 +43,14 @@ export class ListExercisesComponent {
 
   // La selección vive fuera del recurso paginado: no se pierde al cambiar de grupo, de búsqueda o de página.
   // Un Map mantiene el orden de inserción, que será el orden de los ejercicios en la rutina.
-  private selectedExercises = signal<Map<number, RoutineExerciseResponse>>(new Map());
+  private selectedExercises = signal<Map<number, ExerciseTemplateResponse>>(new Map());
 
   // Cuántos ejercicios tenía ya el día al abrir el modal (para el texto del botón)
   private initialCount = signal(0);
 
   readonly selection = computed(() => Array.from(this.selectedExercises().values()));
   readonly selectionCount = computed(() => this.selectedExercises().size);
-  readonly selectionNames = computed(() => this.selection().map(e => e.exerciseTemplate.name).join(', '));
+  readonly selectionNames = computed(() => this.selection().map(e => e.name).join(', '));
   readonly plural = computed(() => (this.selectionCount() !== 1 ? 's' : ''));
   // Si el día ya tenía ejercicios, el modal guarda la lista entera; si no, solo añade
   readonly confirmVerb = computed(() => (this.initialCount() > 0 ? 'Guardar' : 'Añadir'));
@@ -103,8 +102,8 @@ export class ListExercisesComponent {
     return term ? `para «${term}» ${where}` : where;
   });
 
-  open(current: RoutineExerciseResponse[] = []): void {
-    this.selectedExercises.set(new Map(current.map(exercise => [exercise.exerciseTemplate.id, exercise])));
+  open(current: ExerciseTemplateResponse[] = []): void {
+    this.selectedExercises.set(new Map(current.map(exercise => [exercise.id, exercise])));
     this.initialCount.set(current.length);
     // No hace falta pedir los ejercicios a mano: rxResource reacciona a los cambios de las signals
     this.dialogRef().nativeElement.showModal();
@@ -137,7 +136,7 @@ export class ListExercisesComponent {
       if (next.has(exercise.id)) {
         next.delete(exercise.id);
       } else {
-        next.set(exercise.id, { exerciseTemplate: exercise, orderInRoutine: 0, notes: '', sets: [] });
+        next.set(exercise.id, exercise);
       }
       return next;
     });
@@ -152,10 +151,8 @@ export class ListExercisesComponent {
   }
 
   confirm(): void {
-    // El orden de la rutina es el orden en que se seleccionaron
-    this.exercisesSelected.emit(
-      this.selection().map((exercise, index) => ({ ...exercise, orderInRoutine: index + 1 })),
-    );
+    // Se emite en el orden en que se seleccionaron (el Map conserva el orden de inserción)
+    this.exercisesSelected.emit(this.selection());
     this.close();
   }
 

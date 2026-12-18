@@ -1,0 +1,176 @@
+<article class="rounded-box bg-base-200">
+  <!-- Cabecera: toda la parte izquierda despliega la fila; los botones de orden van aparte -->
+  <div class="flex items-center gap-1 p-2 sm:gap-2 sm:p-3">
+    <button
+      type="button"
+      class="flex flex-1 min-w-0 items-center gap-3 cursor-pointer rounded-field text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="expanded() ? panelId : null"
+      (click)="toggle()"
+    >
+      <app-muscle-group-tile
+        class="size-10 shrink-0 rounded-field sm:size-12"
+        [muscleGroup]="exercise().exerciseTemplate.muscleGroup"
+      />
+
+      <span class="flex-1 min-w-0">
+        <span class="flex items-baseline gap-1.5 font-medium text-sm">
+          <span class="text-base-content/50 tabular-nums">{{ position() }}.</span>
+          <span class="truncate" [title]="exercise().exerciseTemplate.name">{{
+            exercise().exerciseTemplate.name
+          }}</span>
+        </span>
+        <span class="block truncate text-xs">
+          <span class="text-base-content/60">{{
+            exercise().exerciseTemplate.muscleGroup | muscleGroupLabel
+          }}</span>
+          <span class="text-base-content/40"> · </span>
+          @if (!hasSets()) {
+            <span class="text-warning">Sin series todavía</span>
+          } @else if (hasInvalidSets()) {
+            <span class="text-error">Faltan datos en alguna serie</span>
+          } @else {
+            <span class="text-base-content/80 tabular-nums">{{ summary() }}</span>
+          }
+        </span>
+      </span>
+
+      <!-- Flecha: gira al desplegar -->
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-4 shrink-0 text-base-content/50 transition-transform"
+        [class.rotate-180]="expanded()"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+
+    <!-- Reordenar: tamaño táctil en móvil, pequeños a partir de sm -->
+    <div class="flex shrink-0 items-center">
+      <button
+        type="button"
+        class="btn btn-ghost btn-square sm:btn-sm"
+        [attr.aria-label]="'Subir ' + exercise().exerciseTemplate.name"
+        [disabled]="isFirst()"
+        (click)="moveUp.emit()"
+      >
+        ▲
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-square sm:btn-sm"
+        [attr.aria-label]="'Bajar ' + exercise().exerciseTemplate.name"
+        [disabled]="isLast()"
+        (click)="moveDown.emit()"
+      >
+        ▼
+      </button>
+    </div>
+  </div>
+
+  @if (expanded()) {
+    <div
+      [id]="panelId"
+      class="flex flex-col gap-3 border-t border-base-300 px-2 pt-3 pb-2 sm:px-3 sm:pb-3"
+    >
+      <!-- Series: rejilla Serie · Kg · Reps · RPE · quitar -->
+      @if (hasSets()) {
+        <div
+          class="grid grid-cols-[1.25rem_1fr_1fr_1fr_2.5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[1.5rem_1fr_1fr_1fr_2rem]"
+        >
+          <span class="text-xs text-base-content/60">#</span>
+          <span class="text-xs text-base-content/60">Kg</span>
+          <span class="text-xs text-base-content/60">Reps</span>
+          <span class="text-xs text-base-content/60">RPE <span class="hidden sm:inline">(opcional)</span></span>
+          <span></span>
+
+          @for (set of exercise().sets; track $index; let i = $index) {
+            <span class="text-sm font-semibold tabular-nums">{{ i + 1 }}</span>
+            <input
+              type="number"
+              class="input w-full sm:input-sm"
+              min="0"
+              max="999.99"
+              step="0.5"
+              placeholder="0"
+              inputmode="decimal"
+              [attr.aria-label]="'Peso en kg de la serie ' + (i + 1)"
+              [class.input-error]="hasInvalidWeight(set)"
+              [ngModel]="set.weightKg"
+              (ngModelChange)="updateSet(i, { weightKg: $event })"
+            />
+            <input
+              type="number"
+              class="input w-full sm:input-sm"
+              min="1"
+              step="1"
+              placeholder="10"
+              inputmode="numeric"
+              [attr.aria-label]="'Repeticiones de la serie ' + (i + 1)"
+              [class.input-error]="hasInvalidReps(set)"
+              [ngModel]="set.reps"
+              (ngModelChange)="updateSet(i, { reps: $event })"
+            />
+            <input
+              type="number"
+              class="input w-full sm:input-sm"
+              min="1"
+              max="10"
+              step="1"
+              placeholder="-"
+              inputmode="numeric"
+              [attr.aria-label]="'RPE de la serie ' + (i + 1) + ', del 1 al 10, opcional'"
+              [class.input-error]="hasInvalidRpe(set)"
+              [ngModel]="set.rpe"
+              (ngModelChange)="updateSet(i, { rpe: $event })"
+            />
+            <button
+              type="button"
+              class="btn btn-ghost btn-square sm:btn-sm"
+              [attr.aria-label]="'Quitar serie ' + (i + 1)"
+              (click)="removeSet(i)"
+            >
+              ✕
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-base-content/60">
+          Añade la primera serie con el peso y las repeticiones que quieres hacer.
+        </p>
+      }
+
+      <button
+        type="button"
+        class="btn btn-soft btn-primary self-start sm:btn-sm"
+        (click)="addSet()"
+      >
+        + Añadir serie
+      </button>
+
+      <textarea
+        class="textarea w-full resize-none"
+        rows="2"
+        maxlength="255"
+        placeholder="Notas (opcional), p. ej. agarre cerrado, bajada lenta..."
+        [attr.aria-label]="'Notas de ' + exercise().exerciseTemplate.name"
+        [ngModel]="exercise().notes"
+        (ngModelChange)="updateNotes($event)"
+      ></textarea>
+
+      <button
+        type="button"
+        class="btn btn-ghost text-error self-end sm:btn-sm"
+        (click)="remove.emit()"
+      >
+        Quitar ejercicio
+      </button>
+    </div>
+  }
+</article>

@@ -218,16 +218,16 @@
             <span class="text-sm font-semibold mr-1">
               {{ selectionCount() }} seleccionado{{ plural() }}
             </span>
-            @for (item of selection(); track item.exerciseTemplate.id) {
+            @for (item of selection(); track item.id) {
               <span class="badge badge-primary badge-soft gap-1 pr-0.5">
                 <span class="truncate max-w-48">{{
-                  item.exerciseTemplate.name
+                  item.name
                 }}</span>
                 <button
                   type="button"
                   class="btn btn-ghost btn-circle btn-xs"
-                  [attr.aria-label]="'Quitar ' + item.exerciseTemplate.name"
-                  (click)="toggleExercise(item.exerciseTemplate)"
+                  [attr.aria-label]="'Quitar ' + item.name"
+                  (click)="toggleExercise(item)"
                 >
                   <svg
                     class="size-3"

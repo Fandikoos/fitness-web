@@ -71,78 +71,24 @@
         Aún no has añadido ejercicios
       </p>
     } @else {
+      <!-- Cada fila se despliega para editar sus series y notas -->
       <ul class="space-y-2">
         @for (
           exercise of selectedExercises();
           track exercise.exerciseTemplate.id;
-          let i = $index
+          let i = $index, first = $first, last = $last
         ) {
-          <!-- Móvil: datos arriba y botones en una fila debajo (flex-col), con tamaño táctil.
-               A partir de sm todo en una fila y botones pequeños -->
-          <li
-            class="flex flex-col gap-2 bg-base-200 rounded-lg px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
-          >
-            <div class="flex flex-1 min-w-0 items-start gap-3 sm:items-center">
-              <span class="badge badge-neutral badge-sm font-bold">{{
-                i + 1
-              }}</span>
-              <div class="flex-1 min-w-0">
-                <p class="font-medium text-sm">
-                  {{ exercise.exerciseTemplate.name }}
-                </p>
-                <p class="text-xs text-base-content/60">
-                  {{ exercise.exerciseTemplate.muscleGroup | muscleGroupLabel }}
-                </p>
-                @if (exercise.sets.length > 0) {
-                  <div class="flex flex-wrap gap-1 mt-1">
-                    @for (set of exercise.sets; track set.numberSet) {
-                      <span class="badge badge-ghost badge-sm">
-                        {{ set.weightKg }} kg × {{ set.reps }}
-                        @if (set.rpe !== null) {
-                          · RPE {{ set.rpe }}
-                        }
-                      </span>
-                    }
-                  </div>
-                }
-                @if (exercise.notes) {
-                  <p
-                    class="text-xs italic text-base-content/70 mt-1 truncate"
-                    [title]="exercise.notes"
-                  >
-                    {{ exercise.notes }}
-                  </p>
-                }
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1 self-end sm:self-center">
-              <button
-                type="button"
-                class="btn btn-ghost btn-square sm:btn-sm"
-                aria-label="Subir ejercicio"
-                [disabled]="i === 0"
-                (click)="moveExercise(i, 'up')"
-              >
-                ▲
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-square sm:btn-sm"
-                aria-label="Bajar ejercicio"
-                [disabled]="i === selectedExercises().length - 1"
-                (click)="moveExercise(i, 'down')"
-              >
-                ▼
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost text-error sm:btn-sm"
-                (click)="removeExercise(i)"
-              >
-                Quitar
-              </button>
-            </div>
+          <li>
+            <app-routine-exercise-row
+              [exercise]="exercise"
+              [position]="i + 1"
+              [isFirst]="first"
+              [isLast]="last"
+              (exerciseChange)="updateExercise(i, $event)"
+              (moveUp)="moveExercise(i, 'up')"
+              (moveDown)="moveExercise(i, 'down')"
+              (remove)="removeExercise(i)"
+            />
           </li>
         }
       </ul>
@@ -150,13 +96,18 @@
   </div>
 
   <!-- Submit -->
-  <button
-    type="submit"
-    class="btn btn-primary btn-sm self-end"
-    [disabled]="routineForm.invalid || selectedExercises().length === 0"
-  >
-    {{ isEditing() ? "Actualizar" : "Guardar" }}
-  </button>
+  <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+    @if (hasInvalidSets()) {
+      <p class="text-xs text-error">Completa el peso y las repeticiones de todas las series.</p>
+    }
+    <button
+      type="submit"
+      class="btn btn-primary sm:btn-sm"
+      [disabled]="routineForm.invalid || selectedExercises().length === 0 || hasInvalidSets()"
+    >
+      {{ isEditing() ? "Actualizar" : "Guardar" }}
+    </button>
+  </div>
 </form>
 
 <!-- Exercise picker modal -->
