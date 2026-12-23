@@ -1,0 +1,107 @@
+<!-- Móvil: pantalla completa. Desde sm: ventana centrada -->
+<dialog
+  #dialog
+  class="modal"
+  aria-labelledby="measure-form-title"
+  (cancel)="onCancel($event)"
+  (close)="onClosed()"
+>
+  <div
+    class="modal-box flex h-dvh max-h-none w-full max-w-none flex-col rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-box"
+  >
+    <header class="shrink-0 px-4 pt-5 sm:px-6">
+      <h3 id="measure-form-title" class="text-xl font-bold">{{ title() }}</h3>
+      <p class="mt-1 text-sm text-base-content/60">
+        @if (editing(); as measure) {
+          Registro del
+          {{ measure.measuredAt | date: "d 'de' MMMM 'de' y, HH:mm" }}. Si
+          vacías un campo, esa medida se borra del registro.
+        } @else {
+          Rellena solo las que te hayas tomado. Se guardan automáticamente con
+          la fecha de hoy.
+        }
+      </p>
+    </header>
+
+    <!-- #formElement: el <form> del DOM, para que save() pueda mirar los campos con texto no numérico -->
+    <form
+      #formElement
+      [formGroup]="form"
+      (ngSubmit)="save(formElement)"
+      class="flex min-h-0 flex-1 flex-col"
+    >
+      <div
+        class="grid flex-1 content-start gap-x-4 gap-y-3 overflow-y-auto px-4 py-4 sm:grid-cols-2 sm:px-6"
+      >
+        @for (field of fields; track field.key) {
+          @let control = form.controls[field.key];
+          @let latest = latestValues()[field.key];
+          <div class="flex flex-col gap-1">
+            <label
+              class="text-sm font-semibold"
+              [attr.for]="'measure-' + field.key"
+              >{{ field.label }}</label
+            >
+            <!-- has-[input:invalid]: también en rojo si lo escrito no es un número -->
+            <div
+              class="input w-full has-[input:invalid]:input-error"
+              [class.input-error]="control.touched && control.invalid"
+            >
+              <input
+                type="number"
+                step="any"
+                inputmode="decimal"
+                autocomplete="off"
+                [id]="'measure-' + field.key"
+                [formControl]="control"
+                [attr.aria-invalid]="control.touched && control.invalid"
+                [attr.aria-describedby]="'measure-hint-' + field.key"
+              />
+              <span class="text-base-content/60">{{ field.unit }}</span>
+            </div>
+            <p
+              [id]="'measure-hint-' + field.key"
+              class="min-h-5 text-sm text-base-content/60"
+            >
+              @if (control.touched && control.invalid) {
+                <span class="text-error">
+                  Entre {{ field.min }} y {{ field.max }} {{ field.unit }}, con
+                  2 decimales como máximo
+                </span>
+              } @else if (!editing() && latest !== undefined) {
+                Última vez: {{ latest | number: "1.0-2" }} {{ field.unit }}
+              }
+            </p>
+          </div>
+        }
+      </div>
+
+      <div
+        class="flex shrink-0 justify-end gap-2 border-t border-base-300 px-4 py-4 sm:px-6"
+      >
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="saving()"
+          (click)="close()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary flex-1 sm:flex-none"
+          [disabled]="saving()"
+        >
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Guardar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <form method="dialog" class="modal-backdrop">
+    <button [disabled]="saving()">cerrar</button>
+  </form>
+</dialog>

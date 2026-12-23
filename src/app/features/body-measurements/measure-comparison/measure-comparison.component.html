@@ -1,0 +1,60 @@
+<section class="flex flex-col gap-3" aria-labelledby="comparison-title">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="comparison-title" class="text-xl font-bold">Comparación</h2>
+    <div role="group" aria-label="Periodo que se compara" class="join w-full sm:w-auto">
+      @for (period of periods; track period.label) {
+        <button
+          type="button"
+          class="btn join-item flex-auto px-3 sm:flex-none sm:px-4"
+          [class.btn-primary]="selectedMonths() === period.months"
+          [attr.aria-pressed]="selectedMonths() === period.months"
+          (click)="selectedMonths.set(period.months)"
+        >
+          {{ period.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (comparisons().length > 0) {
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      @for (item of comparisons(); track item.field.key) {
+        <li class="card border border-base-300 bg-base-200">
+          <div class="card-body gap-2 p-4 tabular-nums">
+            <h3 class="text-sm text-base-content/60">{{ item.field.label }}</h3>
+            <!-- Lo grande es siempre el valor actual; la diferencia va al lado, en una etiqueta.
+                 Color neutro: que bajar sea bueno o malo depende del objetivo de cada uno -->
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p class="text-2xl font-bold">{{ item.last.value | number: "1.0-2" }} {{ item.field.unit }}</p>
+              @if (item.difference !== null) {
+                <span class="badge badge-neutral font-semibold">
+                  <span class="sr-only">Diferencia:</span>
+                  {{ item.difference > 0 ? "+" : "" }}{{ item.difference | number: "1.0-2" }}
+                  {{ item.field.unit }}
+                </span>
+              }
+            </div>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt class="font-semibold text-primary">Actual</dt>
+              <dd class="text-base-content/60">{{ item.last.measuredAt | date: "d MMM y" }}</dd>
+              <dt class="text-base-content/60">Inicial</dt>
+              <dd class="text-base-content/60">
+                @if (item.difference !== null) {
+                  <span class="font-semibold text-base-content">
+                    {{ item.first.value | number: "1.0-2" }} {{ item.field.unit }}</span>
+                  · {{ item.first.measuredAt | date: "d MMM y" }}
+                } @else {
+                  Sin otro valor en este periodo
+                }
+              </dd>
+            </dl>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="rounded-box bg-base-200 p-4 text-sm text-base-content/60">
+      No hay medidas en este periodo. Prueba con uno más largo.
+    </p>
+  }
+</section>

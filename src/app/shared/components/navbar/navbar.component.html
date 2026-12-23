@@ -1,11 +1,16 @@
 <header class="bg-base-100 border-b border-base-300">
   <nav class="navbar page-container min-h-16">
     <div class="navbar-start gap-2 md:gap-6">
-      <!-- Menú hamburguesa: solo en móvil (md:hidden). Lleva las mismas opciones que los
-           enlaces y el botón "Nuevo programa", que por debajo de md se ocultan -->
+      <!-- Menú hamburguesa: en móvil y tablet (lg:hidden). Lleva las mismas opciones que los
+           enlaces y el botón "Nuevo programa", que por debajo de lg se ocultan -->
       @if (currentUser()) {
-        <div class="dropdown md:hidden">
-          <div tabindex="0" role="button" class="btn btn-ghost btn-square" aria-label="Abrir menú">
+        <div class="dropdown lg:hidden">
+          <div
+            tabindex="0"
+            role="button"
+            class="btn btn-ghost btn-square"
+            aria-label="Abrir menú"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
@@ -15,10 +20,17 @@
               class="size-6"
               aria-hidden="true"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+              />
             </svg>
           </div>
-          <ul tabindex="-1" class="dropdown-content menu menu-lg bg-base-100 rounded-box border border-base-300 z-20 mt-2 w-64 p-2 shadow-lg">
+          <ul
+            tabindex="-1"
+            class="dropdown-content menu menu-lg bg-base-100 rounded-box border border-base-300 z-20 mt-2 w-64 p-2 shadow-lg"
+          >
             @for (option of navbarOptions; track option.route) {
               <li>
                 <!-- El dropdown se cierra al perder el foco; al navegar el foco se queda en el
@@ -34,7 +46,11 @@
               </li>
             }
             <li class="mt-2">
-              <button type="button" class="btn btn-primary" (click)="closeMenu(); startNewProgram()">
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="closeMenu(); startNewProgram()"
+              >
                 Nuevo programa
               </button>
             </li>
@@ -75,8 +91,8 @@
 
       <!-- Links: solo con sesión (sin token, esas páginas darían 401) -->
       @if (currentUser()) {
-        <!-- Mobile first: ocultos por defecto (móvil) y visibles a partir de md -->
-        <ul class="menu menu-horizontal gap-1 p-0 hidden md:flex">
+        <!-- Mobile first: ocultos por defecto (móvil y tablet) y visibles a partir de lg -->
+        <ul class="menu menu-horizontal gap-1 p-0 hidden lg:flex">
           @for (option of navbarOptions; track option.route) {
             <li>
               <a
@@ -96,7 +112,11 @@
     <div class="navbar-end gap-2">
       <!-- "as user": guarda el valor del @if en una variable; dentro, TypeScript ya sabe que no es null -->
       @if (currentUser(); as user) {
-        <button type="button" (click)="startNewProgram()" class="btn btn-primary rounded-lg hidden md:inline-flex">
+        <button
+          type="button"
+          (click)="startNewProgram()"
+          class="btn btn-primary rounded-lg hidden lg:inline-flex"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -117,15 +137,25 @@
         <!-- Menú del usuario. El dropdown de DaisyUI se abre al recibir el foco (tabindex="0")
              y se cierra al perderlo: no hace falta ningún signal "abierto/cerrado" -->
         <div class="dropdown dropdown-end">
-          <div tabindex="0" role="button" class="btn btn-ghost rounded-lg gap-2 px-2" aria-label="Menú de usuario">
+          <div
+            tabindex="0"
+            role="button"
+            class="btn btn-ghost rounded-lg gap-2 px-2"
+            aria-label="Menú de usuario"
+          >
             <div class="avatar avatar-placeholder">
               <div class="bg-neutral text-neutral-content w-8 rounded-full">
                 <span class="text-sm font-semibold">{{ initial() }}</span>
               </div>
             </div>
-            <span class="hidden sm:inline font-medium max-w-40 truncate">{{ user.displayName }}</span>
+            <span class="hidden sm:inline font-medium max-w-40 truncate">{{
+              user.displayName
+            }}</span>
           </div>
-          <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box border border-base-300 z-10 mt-2 w-56 p-2 shadow-lg">
+          <ul
+            tabindex="-1"
+            class="dropdown-content menu bg-base-100 rounded-box border border-base-300 z-10 mt-2 w-56 p-2 shadow-lg"
+          >
             <li class="menu-title">
               <span class="truncate">{{ user.email }}</span>
             </li>
@@ -153,7 +183,9 @@
       } @else {
         <!-- Sin sesión: solo entrar o crear cuenta -->
         <a routerLink="/login" class="btn btn-ghost rounded-lg">Entrar</a>
-        <a routerLink="/register" class="btn btn-primary rounded-lg">Registrarse</a>
+        <a routerLink="/register" class="btn btn-primary rounded-lg"
+          >Registrarse</a
+        >
       }
     </div>
   </nav>

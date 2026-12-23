@@ -60,6 +60,7 @@ src/app/
 │   ├── interceptors/    # authInterceptor (token) y errorInterceptor (401 → login; resto → toast)
 │   └── services/        # Servicios singleton (auth, programas, rutinas, ejercicios, sesiones, toasts…)
 ├── features/            # Una carpeta por funcionalidad; las páginas se cargan con lazy loading
+│   ├── body-measurements/ # Progreso: registrar, comparar y consultar medidas corporales
 │   ├── dashboard/       # Inicio: tarjeta de hoy, resumen semanal, última sesión, próximos días
 │   ├── exercise/        # Selector y listado de ejercicios
 │   ├── program/         # Listado de programas
@@ -82,6 +83,7 @@ src/app/
 | `/programs`                                          | Programas                                          |
 | `/routines/create/step-1`, `/routines/create/step-2` | Asistente de rutinas                               |
 | `/workout-sessions/new?routineId=X`                  | Registrar sesión (a pantalla completa, sin navbar) |
+| `/progress`                                          | Progreso (medidas corporales)                      |
 
 ## Convenciones
 

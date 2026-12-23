@@ -1,4 +1,10 @@
-<div class="toast toast-top toast-center z-50">
+<!-- popover="manual": solo se muestra y se oculta desde el componente. m-0, border-0 y
+     bg-transparent quitan los estilos que el navegador pone a los popover -->
+<div
+  #container
+  popover="manual"
+  class="toast toast-top toast-center z-50 m-0 overflow-visible border-0 bg-transparent"
+>
   @for (toast of toastService.toasts(); track toast.id) {
     <div role="alert" class="alert" [class]="alertClass[toast.type]">
       <span>{{ toast.message }}</span>

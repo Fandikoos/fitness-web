@@ -30,6 +30,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/workout-session/workout-session.routes'),
     },
     {
+        path: 'progress',
+        canMatch: [authGuard],
+        loadChildren: () => import('./features/body-measurements/body-measurements.routes'),
+    },
+    {
         // /login y /register, sin prefijo. Este '' no lleva pathMatch: 'full', así que
         // el router entra en las rutas hijas y prueba 'login' con el resto de la URL
         path: '',

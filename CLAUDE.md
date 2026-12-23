@@ -26,6 +26,7 @@ src/app/
 │   └── services/       # Root singletons: Auth/Routine/Exercise/Program/Toast services, CreateRoutineStateService
 ├── features/           # One folder per feature; pages are lazy-loaded with loadComponent
 │   ├── auth/           # login (/login?returnUrl=X), register (/register, requires the invite code, auto-login on success); auth.routes.ts is loaded with path ''
+│   ├── body-measurements/ # /progress: period comparison, history, create/edit modal (measure-fields.ts = field list, measure-summary.ts = pure calcs; the server sets the date)
 │   ├── dashboard/      # Home: today card, week stats/strip, last session, coming up (week-summary.ts = pure calcs)
 │   ├── exercise/       # list-exercises (modal picker), select-exercises (day editor) + routine-exercise-row (collapsible sets/notes row)
 │   ├── program/        # list-programs
@@ -43,7 +44,7 @@ src/app/
 └── app.routes.ts       # Root routes — one URL prefix per feature (loadChildren)
 ```
 
-**Routing pattern:** Root routes in `app.routes.ts` map a URL prefix to a feature with `loadChildren`; each feature has its own `<feature>.routes.ts` that `export default`s a `Routes` array, and each page uses `loadComponent`. `''` → dashboard (single page, `loadComponent` directly); `''` (no `pathMatch`, `loadChildren`) → `auth.routes.ts` for the prefix-less `/login` and `/register`; `programs` → `program.routes.ts`; `routines` → `routine.routes.ts` (wizard at `/routines/create/step-1|2`); `workout-sessions` → `workout-session.routes.ts`. New features add their own prefix in `app.routes.ts`. `withComponentInputBinding()` is enabled, so route/query params arrive as `input()`s (use `transform: numberAttribute` for ids).
+**Routing pattern:** Root routes in `app.routes.ts` map a URL prefix to a feature with `loadChildren`; each feature has its own `<feature>.routes.ts` that `export default`s a `Routes` array, and each page uses `loadComponent`. `''` → dashboard (single page, `loadComponent` directly); `''` (no `pathMatch`, `loadChildren`) → `auth.routes.ts` for the prefix-less `/login` and `/register`; `programs` → `program.routes.ts`; `routines` → `routine.routes.ts` (wizard at `/routines/create/step-1|2`); `workout-sessions` → `workout-session.routes.ts`; `progress` → `body-measurements.routes.ts`. New features add their own prefix in `app.routes.ts`. `withComponentInputBinding()` is enabled, so route/query params arrive as `input()`s (use `transform: numberAttribute` for ids).
 
 **State management:** Use Angular signals for component and service state — no NgRx or external state library. Services in `core/services/` are root singletons declared with **`@Service()`** (Angular 22, equivalent to `@Injectable({ providedIn: 'root' })`). `@Service()` requires `inject()` — no constructor injection.
 
@@ -75,7 +76,7 @@ The owner likes the current look; design work (including the `frontend-design` s
 
 The app is used from phones, so **every page, component and modal must be responsive**: new UI and any UI you touch must work at **375 px** (iPhone SE) with no horizontal scroll, as well as on desktop.
 - **Mobile first:** unprefixed classes are the phone layout; add `sm:`/`md:`/`lg:` for wider screens (not the other way round). Breakpoints: `sm` 640 px, `md` 768 px, `lg` 1024 px.
-- **Navbar:** below `md` the links and "Nuevo programa" live in the hamburger dropdown (`navbar.component.html`); a new top-level page must be added to both menus (`navbarOptions` feeds both).
+- **Navbar:** below `lg` the links and "Nuevo programa" live in the hamburger dropdown (`navbar.component.html`); a new top-level page must be added to both menus (`navbarOptions` feeds both).
 - **Modals:** small dialogs use `modal modal-bottom sm:modal-middle` (see `confirm-dialog`); big ones go full screen on mobile (`w-full max-w-none h-dvh max-h-none rounded-none` + `sm:` sizes, see `list-exercises`).
 - **Rows and tables:** let them wrap (`flex-wrap`, `flex-col sm:flex-row`) or use a controlled `overflow-x-auto`; flex children with long text need `min-w-0` + `truncate`. Hide secondary columns/icons on mobile (`hidden sm:block`) rather than squeezing them.
 - **Touch targets:** buttons ≥ ~40 px on mobile (default `btn` size); use `btn-xs`/`btn-sm` only from `sm:` up (e.g. `btn btn-square sm:btn-xs`). Icon-only buttons need an `aria-label`.
