@@ -30,6 +30,14 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
+// Resta meses. Si el día no existe en el mes de destino, usa el último de ese mes:
+// 31 de marzo - 1 mes = 28 (o 29) de febrero, y no el 3 de marzo que daría setMonth()
+export function subtractMonths(date: Date, months: number): Date {
+  // El día 0 de un mes es el último día del mes anterior
+  const lastDay = new Date(date.getFullYear(), date.getMonth() - months + 1, 0).getDate();
+  return new Date(date.getFullYear(), date.getMonth() - months, Math.min(date.getDate(), lastDay));
+}
+
 // Semana ISO: empieza en lunes y termina en domingo
 export function getWeekRange(date: Date = new Date()): { monday: Date; sunday: Date } {
   const monday = addDays(date, -getDayOfWeekIndex(date));

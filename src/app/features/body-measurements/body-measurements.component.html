@@ -1,0 +1,218 @@
+<div class="page-container py-8">
+  <div class="flex flex-col gap-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold sm:text-4xl">Progreso</h1>
+        <p class="mt-1 text-sm text-base-content/60">
+          Tus medidas corporales y cómo cambian con el tiempo.
+        </p>
+      </div>
+      <!-- Hasta que carga el historial no hay referencia "Última vez" que enseñar en el formulario -->
+      <button
+        type="button"
+        class="btn btn-primary w-full sm:w-auto"
+        [disabled]="!measuresResource.hasValue()"
+        (click)="openCreate()"
+      >
+        Registrar medidas
+      </button>
+    </div>
+
+    @if (measuresResource.error()) {
+      <!-- Error: el interceptor ya muestra el toast, aquí damos la opción de reintentar -->
+      <div class="card border border-base-300 bg-base-200">
+        <div class="card-body items-center text-center">
+          <h2 class="card-title">No se han podido cargar tus medidas</h2>
+          <p class="text-base-content/60">
+            Comprueba tu conexión e inténtalo de nuevo.
+          </p>
+          <button
+            type="button"
+            class="btn btn-primary mt-2"
+            (click)="measuresResource.reload()"
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
+    } @else if (measuresResource.hasValue()) {
+      @if (history().length > 0) {
+        <app-measure-comparison [measures]="measures()" />
+
+        <section class="flex flex-col gap-3" aria-labelledby="history-title">
+          <h2 id="history-title" class="text-xl font-bold">Historial</h2>
+
+          <!-- Por debajo de xl: una tarjeta por registro, solo con las medidas que tienen valor -->
+          <ul class="flex flex-col gap-3 xl:hidden">
+            <!-- $first: variable de @for, true en el primer elemento (aquí, el registro más reciente) -->
+            @for (measure of history(); track measure.id) {
+              <li
+                class="card border bg-base-200"
+                [class]="$first ? 'border-primary' : 'border-base-300'"
+              >
+                <div class="card-body gap-3 p-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 flex-wrap items-center gap-2">
+                      <span class="font-bold">{{
+                        measure.measuredAt | date: "d MMM y, HH:mm"
+                      }}</span>
+                      @if ($first) {
+                        <span class="badge badge-primary badge-sm">Más reciente</span>
+                      }
+                    </div>
+                    <ng-container
+                      [ngTemplateOutlet]="actions"
+                      [ngTemplateOutletContext]="{ $implicit: measure }"
+                    />
+                  </div>
+                  <dl
+                    class="grid grid-cols-2 gap-x-4 gap-y-2 tabular-nums sm:grid-cols-4"
+                  >
+                    @for (field of fields; track field.key) {
+                      @if (measure[field.key] !== null) {
+                        <div>
+                          <dt class="text-sm text-base-content/60">
+                            {{ field.label }}
+                          </dt>
+                          <dd class="font-semibold">
+                            {{ measure[field.key] | number: "1.0-2" }}
+                            {{ field.unit }}
+                          </dd>
+                        </div>
+                      }
+                    }
+                  </dl>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <!-- Desde xl: tabla (en pantallas más estrechas no caben las 9 columnas) -->
+          <div
+            class="hidden overflow-x-auto rounded-box border border-base-300 bg-base-200 xl:block"
+          >
+            <table class="table tabular-nums">
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  @for (field of fields; track field.key) {
+                    <th scope="col" class="text-right">
+                      {{ field.label }} ({{ field.unit }})
+                    </th>
+                  }
+                  <th scope="col"><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (measure of history(); track measure.id) {
+                  <tr [class.bg-primary/10]="$first">
+                    <th scope="row" class="whitespace-nowrap">
+                      {{ measure.measuredAt | date: "d MMM y, HH:mm" }}
+                      @if ($first) {
+                        <span class="badge badge-primary badge-sm ml-2">Más reciente</span>
+                      }
+                    </th>
+                    @for (field of fields; track field.key) {
+                      <td class="text-right">
+                        {{ (measure[field.key] | number: "1.0-2") ?? "–" }}
+                      </td>
+                    }
+                    <td>
+                      <ng-container
+                        [ngTemplateOutlet]="actions"
+                        [ngTemplateOutletContext]="{ $implicit: measure }"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else {
+        <!-- Estado vacío -->
+        <div class="card border border-base-300 bg-base-200">
+          <div class="card-body items-center gap-2 py-12 text-center">
+            <h2 class="card-title text-lg">
+              Todavía no has registrado medidas
+            </h2>
+            <p class="text-sm text-base-content/60">
+              Apunta las primeras y, a partir del segundo registro, verás aquí
+              la diferencia.
+            </p>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="flex justify-center py-16">
+        <span class="loading loading-spinner loading-lg"></span>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Botones de cada registro. ng-template no se pinta solo: lo insertan la tarjeta y la tabla
+     con ngTemplateOutlet, y let-measure recibe el $implicit que le pasa cada una -->
+<ng-template #actions let-measure>
+  <div class="flex justify-end gap-1">
+    <button
+      type="button"
+      class="btn btn-ghost btn-square"
+      [attr.aria-label]="'Editar medidas del ' + longDate(measure)"
+      (click)="openEdit(measure)"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.8"
+        stroke="currentColor"
+        class="size-5"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+        />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-square text-error"
+      [attr.aria-label]="'Eliminar medidas del ' + longDate(measure)"
+      (click)="askDelete(measure)"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.8"
+        stroke="currentColor"
+        class="size-5"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+        />
+      </svg>
+    </button>
+  </div>
+</ng-template>
+
+<!-- Fuera de los @if para que viewChild.required los encuentre siempre -->
+<app-measure-form-dialog
+  #formDialog
+  [latestValues]="latestValues()"
+  (saved)="measuresResource.reload()"
+/>
+
+<app-confirm-dialog
+  #deleteDialog
+  title="¿Eliminar estas medidas?"
+  [message]="deleteMessage()"
+  [canDelete]="true"
+  (confirmed)="confirmDelete()"
+/>

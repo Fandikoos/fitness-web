@@ -35,6 +35,7 @@ export class NavbarComponent {
     { label: 'Hoy', route: '/', exact: true },
     { label: 'Programas', route: '/programs', exact: false },
     { label: 'Historial', route: '/workout-sessions', exact: false },
+    { label: 'Progreso', route: '/progress', exact: false },
   ];
 
   startNewProgram(): void {

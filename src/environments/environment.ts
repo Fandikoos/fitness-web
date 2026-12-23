@@ -9,4 +9,5 @@ export const environment = {
     programUrl: baseUrl + 'programs',
     workoutSessionsUrl: baseUrl + 'workout-sessions',
     authUrl: baseUrl + 'auth',
+    measureUrl: baseUrl + 'measures',
 };

@@ -63,6 +63,16 @@ asi que al clickar fuera se envia el form y se cierra.
 
 ---
 
+## La "top layer": por que los toasts quedaban detras del modal
+
+`showModal()` pinta el `<dialog>` en la **top layer**, una capa del navegador que esta por encima de toda la pagina. Ahi el `z-index` no sirve: un elemento normal con `z-50` siempre queda debajo.
+
+Por eso el contenedor de los toasts (`shared/components/toast-response/`) es un **popover** (`popover="manual"`): `showPopover()` lo mete en esa misma capa. Dentro de ella manda el orden de entrada (el ultimo se pinta encima), asi que con cada aviso se oculta y se vuelve a mostrar.
+
+Limitacion: mientras hay un modal abierto, lo que esta fuera de el es **inerte**. El toast se ve, pero su boton de cerrar no responde; desaparece solo a los pocos segundos.
+
+---
+
 ## viewChild — acceder a elementos o componentes del template
 
 ### Que es
