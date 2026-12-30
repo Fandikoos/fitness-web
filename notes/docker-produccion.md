@@ -500,7 +500,7 @@ algo de rutas falla, lo verás ya en local y no al desplegar.
 
 ## 9. Todo junto: MySQL + API + front + Caddy
 
-El "stack" completo vive en el repo del backend, en `fitness-api/workout-service/compose.prod.yaml`,
+El "stack" completo vive en el repo del backend, en `fitness-api/compose.prod.yaml`,
 porque es el mismo fichero que se usará en el servidor. Allí está explicado a fondo
 (`fitness-api/docs/setup-prod.md` § 8); aquí va lo que importa desde el punto de vista del front.
 
@@ -558,7 +558,7 @@ real será lo mismo corriendo en el servidor, con tu dominio. Y es **otra base d
 | Datos | Los de desarrollo; se pierden con `down` | Solo lo creado en `http://localhost`; se guardan en el volumen (sobreviven a `down`) |
 | Puerto de MySQL | `3307` (IntelliJ conecta) | Ninguno |
 
-Para mirarla, como MySQL no publica puerto, se entra en el contenedor (desde `fitness-api/workout-service`):
+Para mirarla, como MySQL no publica puerto, se entra en el contenedor (desde `fitness-api/`):
 
 ```bash
 docker compose -f compose.prod.yaml -f compose.build.yaml exec mysql mysql -u workout -p --default-character-set=utf8mb4 workout_db
@@ -578,7 +578,7 @@ Navegador
    └── todo lo demás ───▶  web  (nuestra imagen Nginx, 8080)
 ```
 
-- En el PC, el servicio `web` se construye con **nuestro Dockerfile**: `compose.build.yaml` le dice a Compose que use `../../fitness-web`
+- En el PC, el servicio `web` se construye con **nuestro Dockerfile**: `compose.build.yaml` le dice a Compose que use `../fitness-web`
   como carpeta de build. Por eso los dos repos tienen que estar clonados uno al lado del otro.
 - Ni `web` ni `api` publican puertos: solo se llega a ellos a través de Caddy.
 - Como todo sale por `http://localhost`, la URL relativa `/api/workout-service/` del front
@@ -587,7 +587,7 @@ Navegador
 ### Cómo arrancarlo
 
 ```bash
-cd ../fitness-api/workout-service
+cd ../fitness-api
 docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build --wait
 # → http://localhost
 docker compose -f compose.prod.yaml -f compose.build.yaml down      # pararlo (los datos de MySQL se quedan)
@@ -699,7 +699,7 @@ El workflow de CI tiene un segundo job, `publish`:
 
 ## 12. Chuleta de comandos
 
-Todos los comandos de `docker compose` se lanzan **desde `fitness-api/workout-service/`**, que es
+Todos los comandos de `docker compose` se lanzan **desde `fitness-api/`** (la raíz del repo), que es
 donde están los compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo); con
 `-f compose.prod.yaml -f compose.build.yaml`, el stack de producción construido en tu PC.
 
@@ -707,14 +707,14 @@ donde están los compose. Sin `-f`, Compose usa `compose.yaml` (desarrollo); con
 
 | Qué | Comando | Dónde |
 |---|---|---|
-| Arrancar solo MySQL (Spring desde IntelliJ) | `docker compose up -d` | `workout-service/` |
-| Arrancar MySQL + API en contenedor | `docker compose --profile app up -d` | `workout-service/` |
+| Arrancar solo MySQL (Spring desde IntelliJ) | `docker compose up -d` | `fitness-api/` |
+| Arrancar MySQL + API en contenedor | `docker compose --profile app up -d` | `fitness-api/` |
 | Arrancar el front | `ng serve` → `http://localhost:4200` | `fitness-web/` |
-| Ver estado | `docker compose ps` | `workout-service/` |
-| Ver logs del API | `docker compose --profile app logs -f springboot` | `workout-service/` |
-| Pausar (los datos se quedan) | `docker compose --profile app stop` | `workout-service/` |
-| Reanudar lo pausado | `docker compose --profile app start` | `workout-service/` |
-| Parar y borrar contenedores (**los datos de dev se pierden**) | `docker compose --profile app down` | `workout-service/` |
+| Ver estado | `docker compose ps` | `fitness-api/` |
+| Ver logs del API | `docker compose --profile app logs -f springboot` | `fitness-api/` |
+| Pausar (los datos se quedan) | `docker compose --profile app stop` | `fitness-api/` |
+| Reanudar lo pausado | `docker compose --profile app start` | `fitness-api/` |
+| Parar y borrar contenedores (**los datos de dev se pierden**) | `docker compose --profile app down` | `fitness-api/` |
 
 > Más detalle en `fitness-api/docs/setup-local.md`.
 
